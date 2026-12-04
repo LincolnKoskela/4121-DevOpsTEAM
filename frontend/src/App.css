@@ -716,3 +716,584 @@ button {
     transform: none;
   }
 }
+
+/* Sprint 4 Incident Management */
+
+.ic-action-panel {
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid var(--cloud-border, #64748b44);
+  border-radius: 12px;
+}
+
+.ic-action-panel h2,
+.ic-action-panel h3 {
+  margin-top: 0;
+}
+
+.ic-action-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.ic-action-field {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 180px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ic-action-field input,
+.ic-action-field select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ic-primary-action {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: 1px solid #2563eb;
+  font-weight: 600;
+}
+
+.ic-primary-action:hover:not(:disabled) {
+  background: #1d4ed8 !important;
+}
+
+.ic-action-panel button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ic-action-muted {
+  color: var(--cloud-muted);
+  font-size: 14px;
+}
+
+.ic-action-error {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .ic-action-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ic-action-field {
+    flex: 1 1 auto;
+  }
+}
+
+
+/* Sprint 4 Administration Styles */
+
+.ic-admin-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.ic-admin-metrics {
+  margin: 20px 0;
+  grid-template-columns: repeat(
+    auto-fit, minmax(150px, 1fr)
+  );
+}
+
+.ic-admin-metrics h2 {
+  font-size: 30px;
+  margin-bottom: 0;
+}
+
+.ic-admin-table-wrap {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+.ic-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.ic-admin-table th,
+.ic-admin-table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid var(--cloud-border, #64748b33);
+  white-space: nowrap;
+}
+
+.ic-admin-table th {
+  color: var(--cloud-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ic-admin-table select {
+  min-width: 170px;
+}
+
+.ic-account-active,
+.ic-account-inactive {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ic-account-active {
+  background: #16a34a18;
+  color: #16a34a;
+}
+
+.ic-account-inactive {
+  background: #64748b18;
+  color: var(--cloud-muted);
+}
+
+.ic-admin-page button:disabled,
+.ic-admin-page select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+
+/* Sprint 4 Profile and Header */
+
+.ic-app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 20px 28px;
+  background: var(--cloud-card, inherit);
+  border-bottom: 1px solid var(--cloud-border, #64748b33);
+}
+
+.ic-header-brand h2 {
+  margin: 0 0 4px;
+  font-size: 23px;
+}
+
+.ic-header-brand small {
+  color: var(--cloud-muted);
+}
+
+.ic-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ic-header-status {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 4px;
+}
+
+.ic-header-status small {
+  font-weight: 400;
+  color: var(--cloud-muted);
+}
+
+.ic-avatar {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.ic-avatar-large {
+  width: 76px;
+  height: 76px;
+  font-size: 26px;
+}
+
+.ic-account-menu {
+  position: relative;
+}
+
+.ic-account-menu summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  padding: 8px;
+}
+
+.ic-account-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.ic-account-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+
+.ic-account-identity strong {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ic-account-identity small {
+  color: var(--cloud-muted);
+}
+
+.ic-account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 200px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px #00000020;
+  padding: 8px;
+  z-index: 1000;
+}
+
+[data-theme="dark"] .ic-account-dropdown {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+.ic-account-dropdown button {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: inherit;
+  text-align: left;
+  padding: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ic-account-dropdown button:hover {
+  background: #64748b20;
+}
+
+.ic-account-dropdown .ic-signout {
+  color: #dc2626;
+  border-top: 1px solid #64748b33;
+}
+
+.ic-profile-page {
+  max-width: 1000px;
+  margin: 20px auto;
+}
+
+.ic-profile-heading {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.ic-profile-heading h2 {
+  margin: 0 0 8px;
+}
+
+.ic-profile-heading p {
+  color: var(--cloud-muted);
+  margin: 0 0 6px;
+}
+
+.ic-security-form {
+  display: grid;
+  gap: 20px;
+  max-width: 460px;
+}
+
+.ic-security-form .ic-action-field {
+  min-width: 0;
+}
+
+.ic-security-form button {
+  justify-self: start;
+}
+
+.ic-theme-toggle {
+  font-size: 20px;
+}
+
+@media (max-width: 700px) {
+  .ic-app-header {
+    padding: 16px;
+  }
+
+  .ic-header-brand h2 {
+    font-size: 19px;
+  }
+
+  .ic-header-actions {
+    gap: 8px;
+    width: 100%;
+  }
+
+  .ic-account-identity strong {
+    max-width: 110px;
+  }
+}
+
+
+.ic-reopen-action {
+  margin: 8px;
+  color: #2563eb;
+  border-color: #2563eb;
+}
+
+.ic-reopen-action:hover:not(:disabled) {
+  background: #2563eb15;
+}
+
+
+/* Sprint 4 Activity Timeline */
+
+.ic-timeline-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ic-activity-timeline {
+  list-style: none;
+  margin: 20px 0;
+  padding: 0 0 0 8px;
+}
+
+.ic-activity-timeline li {
+  display: flex;
+  gap: 20px;
+  position: relative;
+  padding: 0 0 24px 18px;
+  border-left: 2px solid #64748b44;
+}
+
+.ic-timeline-dot {
+  position: absolute;
+  left: -7px;
+  top: 5px;
+  background: #2563eb;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+}
+
+.ic-timeline-content {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ic-timeline-content p {
+  margin: 8px 0;
+}
+
+.ic-timeline-content small {
+  display: block;
+  margin: 5px 0;
+  color: var(--cloud-muted);
+}
+
+
+/* Sprint 4 Personnel Management */
+
+.ic-personnel-panel {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #64748b33;
+  min-width: 0;
+}
+
+.ic-personnel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ic-personnel-list {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.ic-personnel-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #64748b33;
+  border-radius: 12px;
+}
+
+.ic-personnel-identity {
+  flex: 1;
+  min-width: 120px;
+  overflow-wrap: anywhere;
+}
+
+.ic-personnel-identity small {
+  display: block;
+  margin-top: 4px;
+  color: var(--cloud-muted);
+}
+
+.ic-personnel-remove {
+  color: #dc2626;
+}
+
+.ic-personnel-form {
+  display: grid;
+  gap: 16px;
+}
+
+.ic-personnel-form select,
+.ic-personnel-form input {
+  width: 100%;
+  min-width: 0;
+}
+
+.ic-personnel-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ic-personnel-panel button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .ic-personnel-row {
+    gap: 8px;
+  }
+
+  .ic-personnel-row button {
+    font-size: 12px;
+  }
+}
+
+
+/* Sprint 4 Secure Runbooks */
+
+.ic-runbook-overview {
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid #64748b33;
+  border-radius: 12px;
+}
+
+.ic-runbook-overview progress,
+.ic-runbook-card progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #16a34a;
+}
+
+.ic-runbook-assign {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.ic-runbook-assign button {
+  justify-self: start;
+}
+
+.ic-runbook-card {
+  padding: 18px;
+  margin: 16px 0;
+  border: 1px solid #64748b33;
+  border-radius: 12px;
+}
+
+.ic-runbook-steps {
+  padding-left: 20px;
+}
+
+.ic-runbook-steps li {
+  padding: 12px 0;
+  border-bottom: 1px solid #64748b22;
+}
+
+.ic-runbook-steps label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ic-runbook-steps input {
+  width: 17px;
+  height: 17px;
+  accent-color: #2563eb;
+}
+
+.ic-runbook-steps p {
+  margin: 8px 0 0 27px;
+  color: var(--cloud-muted);
+  line-height: 1.6;
+}
+
+
+/* Sprint 4 Incident Review */
+
+.ic-review-panel {
+  padding: 20px;
+  margin-top: 24px;
+  border: 1px solid #64748b33;
+  border-radius: 12px;
+}
+
+.ic-review-panel summary {
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.ic-review-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.ic-review-form textarea {
+  resize: vertical;
+  min-height: 100px;
+  width: 100%;
+  box-sizing: border-box;
+  line-height: 1.6;
+}
+
+.ic-review-form button {
+  justify-self: start;
+}

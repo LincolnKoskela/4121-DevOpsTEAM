@@ -1,4 +1,4 @@
-FROM docker.io/library/node@sha256:4eefa1bfce4197942661ef9148247d779ddf1bb0ee006d3294a467609de60724 AS dependencies
+FROM docker.io/library/node@sha256:a9de004a1475c9773927f37f844bae1d3d0fbe9a8b3a9bd68c3e259c45d2292e AS dependencies
 
 RUN apk upgrade --no-cache
 
@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
 
-FROM docker.io/library/node@sha256:4eefa1bfce4197942661ef9148247d779ddf1bb0ee006d3294a467609de60724
+FROM docker.io/library/node@sha256:a9de004a1475c9773927f37f844bae1d3d0fbe9a8b3a9bd68c3e259c45d2292e
 
 RUN apk upgrade --no-cache
 
@@ -24,3 +24,5 @@ USER node
 
 EXPOSE 3000
 CMD ["node", "src/index.js"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["node", "-e", "const r=require('http').get({host:'127.0.0.1',port:process.env.PORT||3000,path:'/auth/me'},s=>{s.resume();process.exitCode=s.statusCode===401?0:1});r.setTimeout(3000,()=>r.destroy());r.on('error',()=>process.exit(1))"]

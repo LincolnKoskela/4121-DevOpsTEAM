@@ -4,10 +4,14 @@ export type CloudOpsPage =
   | 'Overview'
   | 'Incidents'
   | 'Alerts'
-  | 'Runbooks';
+  | 'Runbooks'
+  | 'Administration'
+  | 'My Profile'
+  | 'Audit Logs';
 
 type Props = {
   page: CloudOpsPage;
+  role: string;
   onNavigate: (page: CloudOpsPage) => void;
 };
 
@@ -19,10 +23,13 @@ const navigation: {
   { page: 'Overview', icon: '◫', description: 'Dashboard' },
   { page: 'Incidents', icon: '⚡', description: 'Incident management' },
   { page: 'Alerts', icon: '◉', description: 'Security events' },
-  { page: 'Runbooks', icon: '☷', description: 'Recovery procedures' }
+  { page: 'Runbooks', icon: '☷', description: 'Recovery procedures' },
+  { page: 'Administration', icon: '⚙', description: 'User administration' },
+  { page: 'Audit Logs', icon: '▤', description: 'Security audit records' },
+  { page: 'My Profile', icon: '◎', description: 'Account profile' }
 ];
 
-function CloudOpsSidebar({ page, onNavigate }: Props) {
+function CloudOpsSidebar({ page, onNavigate, role }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   function navigate(destination: CloudOpsPage) {
@@ -60,7 +67,11 @@ function CloudOpsSidebar({ page, onNavigate }: Props) {
         </div>
 
         <nav aria-label="CloudOps navigation">
-          {navigation.map((item) => (
+          {navigation.filter(item =>
+            (item.page !== 'Administration' || role === 'super-admin') &&
+            (item.page !== 'Audit Logs' ||
+              ['super-admin', 'incident-commander'].includes(role))
+          ).map((item) => (
             <button
               key={item.page}
               type="button"

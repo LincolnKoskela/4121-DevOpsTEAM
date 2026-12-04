@@ -2,3 +2,21 @@ node_modules
 .git
 *.log
 *.bak
+
+
+# Sprint 4 security exclusions
+*.bak
+**/*.bak
+*.backup
+**/*.backup
+*-backup
+**/*-backup
+.env
+.env.*
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+**/.venv
+**/node_modules
+.git

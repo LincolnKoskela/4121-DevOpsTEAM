@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -36,20 +36,21 @@ jobs:
 
       - name: Install Semgrep and Bandit
         run: |
-          python -m pip install semgrep bandit
+          python -m pip install semgrep==1.136.0 bandit==1.8.6
 
       - name: Run Semgrep
         run: |
-          semgrep scan --config auto \
-            backend/src services/runbook/app \
-            --json --output semgrep-report.json \
-            || true
+          semgrep scan --config p/security-audit --metrics off --strict \
+            backend/src frontend/src services/runbook/app \
+            --severity ERROR \
+            --error \
+            --json --output semgrep-report.json
 
       - name: Run Bandit
         run: |
           bandit -r services/runbook/app \
-            -f json -o bandit-report.json \
-            || true
+            -ll -ii \
+            -f json -o bandit-report.json
 
       - name: Upload SAST reports
         if: always()
@@ -61,75 +62,58 @@ jobs:
             bandit-report.json
           if-no-files-found: warn
 
-  build:
-    name: Build and Validate Containers
+  scan:
+    name: Sprint 4 Build and Container Security
     runs-on: ubuntu-latest
     needs: [lint, sast]
+
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+      - name: Verify Podman
+        run: podman version
 
-      - name: Install frontend dependencies
-        run: npm ci --prefix frontend
-
-      - name: Build React frontend
-        run: CI=true npm run build --prefix frontend
-
-      - name: Build API image
+      - name: Build Sprint 4 API
         run: |
-          podman build \
-            -t localhost/incidentcmd-api:sprint3 \
-            -f backend/Containerfile backend
+          podman build --format docker \
+            -t localhost/incidentcmd-api:sprint4 \
+            -f backend/Containerfile backend/
 
-      - name: Build Runbook image
+      - name: Build legacy runbook for security assessment
         run: |
-          podman build \
+          podman build --format docker \
             -t localhost/incidentcmd-runbook:sprint3 \
-            -f services/runbook/Containerfile services/runbook
+            -f services/runbook/Containerfile \
+            services/runbook/
 
-      - name: Build CloudOps frontend image
+      - name: Build Sprint 4 report service
         run: |
-          podman build \
-            -t localhost/incidentcmd-frontend:sprint3 \
-            -f frontend/Containerfile.cloudops frontend
+          podman build --format docker --pull=missing \
+            -t localhost/incidentcmd-report:sprint4 \
+            -f services/runbook/Containerfile.report-sprint4 \
+            services/runbook/
 
-      - name: Export container images
+      - name: Build Sprint 4 frontend
         run: |
-          podman save --format docker-archive \
-            -o api.tar localhost/incidentcmd-api:sprint3
+          podman build --format docker \
+            -t localhost/incidentcmd-frontend:sprint4 \
+            -f frontend/Containerfile.sprint4 frontend/
 
-          podman save --format docker-archive \
-            -o runbook.tar localhost/incidentcmd-runbook:sprint3
+      - name: Retrieve OPA image
+        run: |
+          podman pull docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9
 
-          podman save --format docker-archive \
-            -o frontend.tar localhost/incidentcmd-frontend:sprint3
+      - name: Validate Python report module
+        run: |
+          podman run --rm --network none \
+            --entrypoint python \
+            localhost/incidentcmd-report:sprint4 \
+            -B -c 'import report_v4; print("Report module validated")'
 
-      - name: Upload container images
-        uses: actions/upload-artifact@v4
-        with:
-          name: sprint3-container-images
-          path: |
-            api.tar
-            runbook.tar
-            frontend.tar
-          retention-days: 3
-
-  scan:
-    name: Trivy and Grype Security Scanning
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download container images
-        uses: actions/download-artifact@v4
-        with:
-          name: sprint3-container-images
+      - name: Validate Nginx configuration
+        run: |
+          podman run --rm --network none \
+            localhost/incidentcmd-frontend:sprint4 nginx -t -e stderr
 
       - name: Install Trivy
         run: |
@@ -149,54 +133,133 @@ jobs:
           sh /tmp/install-grype.sh -b "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Scan images with Trivy
+      - name: Update vulnerability databases
+        run: |
+          trivy image --download-db-only
+          grype db update
+          grype db status
+
+      - name: Scan Sprint 4 container images
+        shell: bash
         run: |
           mkdir -p security-reports
 
-          for service in api runbook frontend; do
+          failed=0
+
+          for service in api frontend report runbook opa; do
+
+            case "$service" in
+              runbook)
+                image="localhost/incidentcmd-runbook:sprint3"
+                ;;
+              opa)
+                image="docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9"
+                ;;
+              *)
+                image="localhost/incidentcmd-${service}:sprint4"
+                ;;
+            esac
+
+            echo "Scanning $image"
+
+            podman save --format docker-archive \
+              -o image.tar "$image"
+
             trivy image \
-              --input "${service}.tar" \
+              --input image.tar \
               --scanners vuln \
               --severity HIGH,CRITICAL \
-              --exit-code 0 \
+              --exit-code 1 \
               --format table \
-              --output "security-reports/trivy-${service}.txt"
+              --output "security-reports/trivy-${service}.txt" \
+              || failed=1
+
+            grype docker-archive:image.tar \
+              --fail-on high \
+              -o table \
+              > "security-reports/grype-${service}.txt" \
+              || failed=1
+
+            rm -f image.tar
+
           done
 
-      - name: Scan images with Grype
-        run: |
-          for service in api runbook frontend; do
-            grype "docker-archive:${service}.tar" \
-              --only-fixed \
-              -o table \
-              > "security-reports/grype-${service}.txt"
-          done
+          exit "$failed"
 
       - name: Upload vulnerability reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sprint3-vulnerability-reports
+          name: sprint4-vulnerability-reports
           path: security-reports/
           if-no-files-found: warn
+          retention-days: 14
+
 
   policy:
     name: Infrastructure Policy Scanning
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Checkov
-        run: python -m pip install checkov
+        run: python -m pip install checkov==3.4.3
 
       - name: Scan infrastructure
-        run: checkov -d infra/ --soft-fail
+        run: |
+          failed=0
+
+          checkov -d infra/ || failed=1
+
+          for file in \
+            backend/Containerfile \
+            frontend/Containerfile.sprint4 \
+            services/runbook/Containerfile \
+            services/runbook/Containerfile.report-sprint4
+          do
+            temp=$(mktemp -d)
+            cp "$file" "$temp/Dockerfile"
+            checkov --framework dockerfile -f "$temp/Dockerfile" || failed=1
+            rm -rf -- "$temp"
+          done
+
+          exit "$failed"
+
+
+
+  opa-policy-gate:
+    name: OPA Policy Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Retrieve pinned OPA image
+        run: |
+          podman pull docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9
+          podman run --rm docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9 version
+
+      - name: Validate Rego policies
+        run: |
+          podman run --rm --network none \
+            -v "$PWD/policy/rego:/policies:ro" \
+            --entrypoint /opa \
+            docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9 \
+            check --strict /policies
+
+      - name: Run Rego authorization tests
+        run: |
+          podman run --rm --network none \
+            -v "$PWD/policy/rego:/policies:ro" \
+            --entrypoint /opa \
+            docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9 \
+            test /policies -v
 
   deploy:
     name: Deployment Placeholder
     runs-on: ubuntu-latest
-    needs: [scan, policy]
+    needs: [scan, policy, opa-policy-gate]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
       - name: Deployment notice
