@@ -32,6 +32,13 @@ jobs:
     name: Static Security Analysis
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Verify Python version
+        run: python --version
       - uses: actions/checkout@v4
 
       - name: Install Semgrep and Bandit
