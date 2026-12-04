@@ -14,11 +14,11 @@ metadata:
   name: incidentcmd-opa-policies
   namespace: incidentcmd
 data:
-  incident.rego: "package incident.authz\n\n<<<<<<< HEAD\nimport rego.v1\n\ndefault\
-    \ allow := false\n\nvalid_roles := {\n    \"super-admin\",\n    \"incident-commander\"\
-    ,\n    \"responder\",\n    \"observer\",\n}\n\nvalid_priorities := {\"P0\", \"\
-    P1\", \"P2\", \"P3\"}\n\nis_commander if {\n    input.user.role in {\"super-admin\"\
-    , \"incident-commander\"}\n}\n\nis_responder if {\n    input.user.role == \"responder\"\
+  incident.rego: "package incident.authz\n\nimport rego.v1\n\ndefault allow := false\n\
+    \nvalid_roles := {\n    \"super-admin\",\n    \"incident-commander\",\n    \"\
+    responder\",\n    \"observer\",\n}\n\nvalid_priorities := {\"P0\", \"P1\", \"\
+    P2\", \"P3\"}\n\nis_commander if {\n    input.user.role in {\"super-admin\", \"\
+    incident-commander\"}\n}\n\nis_responder if {\n    input.user.role == \"responder\"\
     \n}\n\nis_authenticated if {\n    input.user.authenticated == true\n    input.user.role\
     \ in valid_roles\n}\n\n# POLICY-05: Authenticated roles can list incidents.\n\
     allow if {\n    is_authenticated\n    input.method == \"GET\"\n    input.path\
@@ -103,22 +103,7 @@ data:
     \ \"runbooks\"\n    input.path[1] == \"incident\"\n    input.path[3] == \"postmortem\"\
     \n}\n\n# POLICY-16: Incident review\n\nallow if {\n    is_authenticated\n    is_commander\n\
     \    input.method in {\"GET\", \"PATCH\"}\n    count(input.path) == 3\n    input.path[0]\
-    \ == \"incidents\"\n    input.path[2] == \"review\"\n}\n=======\n# Deny by default\
-    \ \u2014 everything is denied unless explicitly allowed\ndefault allow := false\n\
-    \n# POLICY-01: Only incident-commander may declare a P0 \nallow if { \n    input.method\
-    \ == \"POST\"\n    input.path == [\"incidents\"]\n    input.user.role == \"incident-commander\"\
-    \n    input.body.priority == \"P0\"\n} \n\n# POLICY-02: Any role may declare P1,\
-    \ P2, and P3\nallow if { \n    input.method == \"POST\" \n    input.path == [\"\
-    incidents\"]\n    input.body.priority != \"P0\"\n}\n\n# POLICY-03: Only incident-commander\
-    \ may close\nallow if { \n    input.method == \"PATCH\"\n    input.path = [\"\
-    incidents\", _, \"status\"]\n    input.user.role == \"incident-commander\"\n \
-    \   input.body.status == \"closed\"\n}\n\n# POLICY-04: Responders and commanders\
-    \ may move to investigating or resolved\nallow if {\n    input.method == \"PATCH\"\
-    \n    input.path = [\"incidents\", _, \"status\"]\n    input.user.role in {\"\
-    incident-commander\", \"responder\"}\n    input.body.status in {\"investigating\"\
-    , \"resolved\"}\n}\n\n# POLICY-05: Observers have no write access\ndeny_observer\
-    \ if {\n    input.user.role == \"observer\"\n    input.method in {\"POST\", \"\
-    PATCH\", \"PUT\", \"DELETE\"}\n}\n\n\n\n\n\n\n\n\n\n\n\n>>>>>>> origin/sprint4-policy-as-code\n"
+    \ == \"incidents\"\n    input.path[2] == \"review\"\n}\n"
 ---
 apiVersion: v1
 kind: Pod
