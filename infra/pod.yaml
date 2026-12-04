@@ -1,45 +1,444 @@
+# Sprint 4 Kubernetes reference architecture.
+# Active university deployment uses rootless Podman.
+# Requires accessible image registry, runtime secrets,
+# compatible CNI and an authorized database proxy.
+# Not yet validated for Kubernetes deployment.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: incidentcmd
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: incidentcmd-opa-policies
+  namespace: incidentcmd
+data:
+  incident.rego: "package incident.authz\n\n<<<<<<< HEAD\nimport rego.v1\n\ndefault\
+    \ allow := false\n\nvalid_roles := {\n    \"super-admin\",\n    \"incident-commander\"\
+    ,\n    \"responder\",\n    \"observer\",\n}\n\nvalid_priorities := {\"P0\", \"\
+    P1\", \"P2\", \"P3\"}\n\nis_commander if {\n    input.user.role in {\"super-admin\"\
+    , \"incident-commander\"}\n}\n\nis_responder if {\n    input.user.role == \"responder\"\
+    \n}\n\nis_authenticated if {\n    input.user.authenticated == true\n    input.user.role\
+    \ in valid_roles\n}\n\n# POLICY-05: Authenticated roles can list incidents.\n\
+    allow if {\n    is_authenticated\n    input.method == \"GET\"\n    input.path\
+    \ == [\"incidents\"]\n}\n\n# Authenticated roles can read incident responders\
+    \ and events.\nallow if {\n    is_authenticated\n    input.method == \"GET\"\n\
+    \    count(input.path) == 3\n    input.path[0] == \"incidents\"\n    input.path[2]\
+    \ in {\"responders\", \"events\"}\n}\n\n# POLICY-01: Commanders can declare all\
+    \ priorities.\nallow if {\n    is_authenticated\n    is_commander\n    input.method\
+    \ == \"POST\"\n    input.path == [\"incidents\"]\n    input.body.priority in valid_priorities\n\
+    }\n\n# Responders can declare P2/P3 incidents.\nallow if {\n    is_authenticated\n\
+    \    is_responder\n    input.method == \"POST\"\n    input.path == [\"incidents\"\
+    ]\n    input.body.priority in {\"P2\", \"P3\"}\n}\n\n# POLICY-02: Only commanders\
+    \ can close incidents.\nallow if {\n    is_authenticated\n    is_commander\n \
+    \   input.method == \"PATCH\"\n    count(input.path) == 3\n    input.path[0] ==\
+    \ \"incidents\"\n    input.path[2] == \"status\"\n    input.body.status == \"\
+    closed\"\n}\n\n# POLICY-03: Commanders and responders can update status.\nallow\
+    \ if {\n    is_authenticated\n    input.user.role in {\"super-admin\", \"incident-commander\"\
+    , \"responder\"}\n    input.method == \"PATCH\"\n    count(input.path) == 3\n\
+    \    input.path[0] == \"incidents\"\n    input.path[2] == \"status\"\n    input.body.status\
+    \ in {\"investigating\", \"resolved\"}\n}\n\n# POLICY-04: Only commanders can\
+    \ assign commander roles.\nallow if {\n    is_authenticated\n    is_commander\n\
+    \    input.method == \"POST\"\n    count(input.path) == 3\n    input.path[0] ==\
+    \ \"incidents\"\n    input.path[2] == \"responders\"\n    input.body.role in {\n\
+    \        \"incident-commander\",\n        \"responder\",\n        \"observer\"\
+    ,\n    }\n}\n\n# POLICY-05: Observers cannot perform write operations.\n# No write\
+    \ allow rule exists for the observer role.\n\n# POLICY-06: Authenticated roles\
+    \ can read alert events.\nallow if {\n    is_authenticated\n    input.method ==\
+    \ \"GET\"\n    input.path == [\"alerts\"]\n}\n\n# POLICY-07: Alert management\n\
+    \n# Only commanders can manually record new alerts.\nallow if {\n    is_authenticated\n\
+    \    is_commander\n    input.method == \"POST\"\n    input.path == [\"alerts\"\
+    ]\n}\n\n# Commanders and responders can acknowledge alerts.\nallow if {\n    is_authenticated\n\
+    \    input.user.role in {\n        \"super-admin\",\n        \"incident-commander\"\
+    ,\n        \"responder\"\n    }\n    input.method == \"PATCH\"\n    count(input.path)\
+    \ == 3\n    input.path[0] == \"alerts\"\n    input.path[2] == \"acknowledge\"\n\
+    }\n\n# Commanders can convert alerts into any priority.\nallow if {\n    is_authenticated\n\
+    \    is_commander\n    input.method == \"POST\"\n    count(input.path) == 3\n\
+    \    input.path[0] == \"alerts\"\n    input.path[2] == \"incident\"\n    input.body.priority\
+    \ in valid_priorities\n}\n\n# Responders can convert alerts into P2/P3 incidents.\n\
+    allow if {\n    is_authenticated\n    is_responder\n    input.method == \"POST\"\
+    \n    count(input.path) == 3\n    input.path[0] == \"alerts\"\n    input.path[2]\
+    \ == \"incident\"\n    input.body.priority in {\"P2\", \"P3\"}\n}\n\n\n# POLICY-08:\
+    \ User administration\n\nis_super_admin if {\n    is_authenticated\n    input.user.role\
+    \ == \"super-admin\"\n}\n\n# Only Super Admin can list application users.\nallow\
+    \ if {\n    is_super_admin\n    input.method == \"GET\"\n    input.path == [\"\
+    admin\", \"users\"]\n}\n\n# Only Super Admin can create application users.\nallow\
+    \ if {\n    is_super_admin\n    input.method == \"POST\"\n    input.path == [\"\
+    admin\", \"users\"]\n}\n\n# Only Super Admin can update user roles and account\
+    \ status.\nallow if {\n    is_super_admin\n    input.method == \"PATCH\"\n   \
+    \ count(input.path) == 3\n    input.path[0] == \"admin\"\n    input.path[1] ==\
+    \ \"users\"\n}\n\n# POLICY-09: User profiles\n\nallow if {\n    is_authenticated\n\
+    \    input.method == \"GET\"\n    input.path == [\"profile\"]\n}\n\nallow if {\n\
+    \    is_authenticated\n    input.method == \"PATCH\"\n    input.path == [\"profile\"\
+    ]\n}\n\nallow if {\n    is_authenticated\n    input.method == \"POST\"\n    input.path\
+    \ == [\"profile\", \"password\"]\n}\n\n# POLICY-10: Audit logging\n\n# Global\
+    \ audit dashboard.\nallow if {\n    is_authenticated\n    input.method == \"GET\"\
+    \n    input.path == [\"audit\"]\n    input.user.role in {\n        \"super-admin\"\
+    ,\n        \"incident-commander\"\n    }\n}\n\n# Incident-specific audit history.\n\
+    # Responder assignment is checked by the API and PostgreSQL.\nallow if {\n   \
+    \ is_authenticated\n    input.method == \"GET\"\n    count(input.path) == 3\n\
+    \    input.path[0] == \"audit\"\n    input.path[1] == \"incidents\"\n    input.user.role\
+    \ in {\n        \"super-admin\",\n        \"incident-commander\",\n        \"\
+    responder\"\n    }\n}\n\n# POLICY-11: Incident reopening\n\nallow if {\n    is_authenticated\n\
+    \    is_commander\n    input.method == \"POST\"\n    count(input.path) == 3\n\
+    \    input.path[0] == \"incidents\"\n    input.path[2] == \"reopen\"\n}\n\n# POLICY-12:\
+    \ Registered personnel\n\nallow if {\n    is_authenticated\n    is_commander\n\
+    \    input.method == \"GET\"\n    input.path == [\"incidents\", \"assignable-users\"\
+    ]\n}\n\n# POLICY-13: Personnel management\n\nallow if {\n    is_authenticated\n\
+    \    is_commander\n    input.method in {\"PATCH\", \"DELETE\"}\n    count(input.path)\
+    \ == 4\n    input.path[0] == \"incidents\"\n    input.path[2] == \"responders\"\
+    \n}\n\n# POLICY-14: Runbook authorization\n\nallow if {\n    is_authenticated\n\
+    \    input.method == \"GET\"\n    input.path == [\"runbooks\", \"templates\"]\n\
+    }\n\nallow if {\n    is_authenticated\n    input.method == \"GET\"\n    count(input.path)\
+    \ == 3\n    input.path[0] == \"runbooks\"\n    input.path[1] == \"incident\"\n\
+    }\n\nallow if {\n    is_authenticated\n    is_commander\n    input.method == \"\
+    POST\"\n    count(input.path) == 3\n    input.path[0] == \"runbooks\"\n    input.path[1]\
+    \ == \"incident\"\n}\n\nallow if {\n    is_authenticated\n    input.user.role\
+    \ in {\n        \"super-admin\",\n        \"incident-commander\",\n        \"\
+    responder\"\n    }\n    input.method == \"PATCH\"\n    count(input.path) == 4\n\
+    \    input.path[0] == \"runbooks\"\n    input.path[2] == \"steps\"\n}\n\n# POLICY-15:\
+    \ Postmortem authorization\n\nallow if {\n    is_authenticated\n    is_commander\n\
+    \    input.method == \"GET\"\n    count(input.path) == 4\n    input.path[0] ==\
+    \ \"runbooks\"\n    input.path[1] == \"incident\"\n    input.path[3] == \"postmortem\"\
+    \n}\n\n# POLICY-16: Incident review\n\nallow if {\n    is_authenticated\n    is_commander\n\
+    \    input.method in {\"GET\", \"PATCH\"}\n    count(input.path) == 3\n    input.path[0]\
+    \ == \"incidents\"\n    input.path[2] == \"review\"\n}\n=======\n# Deny by default\
+    \ \u2014 everything is denied unless explicitly allowed\ndefault allow := false\n\
+    \n# POLICY-01: Only incident-commander may declare a P0 \nallow if { \n    input.method\
+    \ == \"POST\"\n    input.path == [\"incidents\"]\n    input.user.role == \"incident-commander\"\
+    \n    input.body.priority == \"P0\"\n} \n\n# POLICY-02: Any role may declare P1,\
+    \ P2, and P3\nallow if { \n    input.method == \"POST\" \n    input.path == [\"\
+    incidents\"]\n    input.body.priority != \"P0\"\n}\n\n# POLICY-03: Only incident-commander\
+    \ may close\nallow if { \n    input.method == \"PATCH\"\n    input.path = [\"\
+    incidents\", _, \"status\"]\n    input.user.role == \"incident-commander\"\n \
+    \   input.body.status == \"closed\"\n}\n\n# POLICY-04: Responders and commanders\
+    \ may move to investigating or resolved\nallow if {\n    input.method == \"PATCH\"\
+    \n    input.path = [\"incidents\", _, \"status\"]\n    input.user.role in {\"\
+    incident-commander\", \"responder\"}\n    input.body.status in {\"investigating\"\
+    , \"resolved\"}\n}\n\n# POLICY-05: Observers have no write access\ndeny_observer\
+    \ if {\n    input.user.role == \"observer\"\n    input.method in {\"POST\", \"\
+    PATCH\", \"PUT\", \"DELETE\"}\n}\n\n\n\n\n\n\n\n\n\n\n\n>>>>>>> origin/sprint4-policy-as-code\n"
+---
 apiVersion: v1
 kind: Pod
 metadata:
   name: incidentcmd-pod
-
+  namespace: incidentcmd
+  labels:
+    app: incidentcmd
 spec:
   containers:
-
-    # Backend API
-    - name: api
-      image: localhost/incidentcmd-api:latest
-      ports: [{ containerPort: 3000, hostPort: 3000 }]
-      env:
-        - name: DB_HOST
-          value: "134.84.73.43"
-        - name: DB_PORT
-          value: "5432"
-        - name: DB_NAME
-          value: "incidentcmd"
-        - name: DB_USER
-          value: "appuser"
-      secrets:
-        - name: db_password
-          mountPath: /run/secrets/db_password
-        - name: webhook_secret
-          mountPath: /run/secrets/webhook_secret
-      securityContext:
-        runAsNonRoot: true
-        allowPrivilegeEscalation: false
-
-    # Runbook Automation Service
-    - name: runbook
-      image: localhost/incidentcmd-runbook:latest
-      ports: [{ containerPort: 5000, hostPort: 5000 }]
-      securityContext:
-        runAsNonRoot: true
-        allowPrivilegeEscalation: false
-
-    # War Room Frontend
-    - name: frontend
-      image: localhost/incidentcmd-frontend:latest
-      ports: [{ containerPort: 8080, hostPort: 8080 }]
-      securityContext:
-        runAsNonRoot: true
-        allowPrivilegeEscalation: false
+  - name: api
+    image: localhost/incidentcmd-api@sha256:91d4a5df3f541b746d2d8690a7c7b89556879015be3521640177a6dc6ee6df10
+    imagePullPolicy: Always
+    ports:
+    - containerPort: 3200
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      privileged: false
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+        - NET_RAW
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 100m
+        memory: 64Mi
+      limits:
+        cpu: 1000m
+        memory: 512Mi
+    volumeMounts:
+    - name: api-tmp
+      mountPath: /tmp
+    - name: api-secrets
+      mountPath: /run/secrets
+      readOnly: true
+    env:
+    - name: HOST
+      value: 127.0.0.1
+    - name: PORT
+      value: '3200'
+    - name: DB_HOST
+      value: incidentcmd-db-proxy
+    - name: DB_PORT
+      value: '15432'
+    - name: DB_NAME
+      value: ic
+    - name: DB_USER
+      value: husse553
+    - name: DB_PASSWORD_FILE
+      value: /run/secrets/db_password
+    - name: SESSION_SECRET_FILE
+      value: /run/secrets/session_secret
+    - name: NODE_EXTRA_CA_CERTS
+      value: /run/secrets/report_ca.pem
+    - name: NODE_ENV
+      value: development
+    - name: DISABLE_ESCALATION_TIMER
+      value: '1'
+    - name: OPA_URL
+      value: http://127.0.0.1:8181/v1/data/incident/authz/allow
+    livenessProbe:
+      exec:
+        command:
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3200/',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))
+      initialDelaySeconds: 15
+      periodSeconds: 30
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      exec:
+        command:
+        - node
+        - -e
+        - "\nconst fs = require('fs');\nconst {Client} = require('pg');\n\nasync function\
+          \ check() {\n    const db = new Client({\n        host: process.env.DB_HOST,\n\
+          \        port: Number(process.env.DB_PORT),\n        database: process.env.DB_NAME,\n\
+          \        user: process.env.DB_USER,\n        password: fs.readFileSync(\n\
+          \            process.env.DB_PASSWORD_FILE, 'utf8'\n        ).trim(),\n \
+          \       connectionTimeoutMillis: 2000,\n        query_timeout: 2000\n  \
+          \  });\n\n    try {\n        await db.connect();\n        await db.query('SELECT\
+          \ 1');\n\n        const responses = await Promise.all([\n            fetch('http://127.0.0.1:3200/',\
+          \ {\n                signal: AbortSignal.timeout(2000)\n            }),\n\
+          \            fetch('http://127.0.0.1:8181/health', {\n                signal:\
+          \ AbortSignal.timeout(2000)\n            }),\n            fetch('https://127.0.0.1:5200/health',\
+          \ {\n                signal: AbortSignal.timeout(2000)\n            })\n\
+          \        ]);\n\n        if (responses.some(r => r.status !== 200)) {\n \
+          \           throw new Error('Service unavailable');\n        }\n    } finally\
+          \ {\n        await db.end();\n    }\n}\n\ncheck().then(()=>process.exit(0))\n\
+          \       .catch(()=>process.exit(1));\n"
+      initialDelaySeconds: 15
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 3
+  - name: frontend
+    image: localhost/incidentcmd-frontend@sha256:1ed53b1fcf598153749b883c8747c0735bbc5bdf9e5477a166268d429ad508a8
+    imagePullPolicy: Always
+    ports:
+    - containerPort: 8083
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      privileged: false
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+        - NET_RAW
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 100m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 128Mi
+    volumeMounts:
+    - name: frontend-tmp
+      mountPath: /tmp
+    livenessProbe:
+      exec:
+        command: &id001
+        - busybox
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8083/
+      initialDelaySeconds: 15
+      periodSeconds: 30
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      exec:
+        command: *id001
+      initialDelaySeconds: 15
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 3
+  - name: report
+    image: localhost/incidentcmd-report@sha256:86980bf6df140ecb82f926eb91e980429c68e843c8b7081cb22f9da04694034f
+    imagePullPolicy: Always
+    ports:
+    - containerPort: 5200
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      privileged: false
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+        - NET_RAW
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 100m
+        memory: 64Mi
+      limits:
+        cpu: 1000m
+        memory: 512Mi
+    volumeMounts:
+    - name: report-tmp
+      mountPath: /tmp
+    - name: report-secrets
+      mountPath: /run/secrets
+      readOnly: true
+    livenessProbe:
+      exec:
+        command: &id002
+        - python
+        - -c
+        - import ssl, urllib.request; ctx=ssl.create_default_context(cafile='/run/secrets/report_ca.pem');
+          assert urllib.request.urlopen('https://127.0.0.1:5200/health', context=ctx,
+          timeout=3).status == 200
+      initialDelaySeconds: 15
+      periodSeconds: 30
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      exec:
+        command: *id002
+      initialDelaySeconds: 15
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 3
+  - name: opa
+    image: docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9
+    imagePullPolicy: Always
+    ports:
+    - containerPort: 8181
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      privileged: false
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+        - NET_RAW
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 100m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    volumeMounts:
+    - name: opa-tmp
+      mountPath: /tmp
+    - name: opa-policies
+      mountPath: /policies
+      readOnly: true
+    command:
+    - /opa
+    args:
+    - run
+    - --server
+    - --addr
+    - 0.0.0.0:8181
+    - /policies/incident.rego
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 8181
+      initialDelaySeconds: 10
+      periodSeconds: 30
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /health
+        port: 8181
+      initialDelaySeconds: 10
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 3
+  automountServiceAccountToken: false
+  hostNetwork: false
+  hostPID: false
+  hostIPC: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  volumes:
+  - name: api-tmp
+    emptyDir:
+      sizeLimit: 128Mi
+  - name: frontend-tmp
+    emptyDir:
+      sizeLimit: 128Mi
+  - name: report-tmp
+    emptyDir:
+      sizeLimit: 128Mi
+  - name: opa-tmp
+    emptyDir:
+      sizeLimit: 128Mi
+  - name: api-secrets
+    secret:
+      secretName: incidentcmd-api-runtime
+      defaultMode: 288
+  - name: report-secrets
+    secret:
+      secretName: incidentcmd-report-runtime
+      defaultMode: 288
+  - name: opa-policies
+    configMap:
+      name: incidentcmd-opa-policies
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: incidentcmd-restricted-network
+  namespace: incidentcmd
+spec:
+  podSelector:
+    matchLabels:
+      app: incidentcmd
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress: []
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  - to:
+    - podSelector:
+        matchLabels:
+          app: incidentcmd-db-proxy
+    ports:
+    - protocol: TCP
+      port: 15432
