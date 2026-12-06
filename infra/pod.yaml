@@ -118,7 +118,7 @@ spec:
     image: localhost/incidentcmd-api@sha256:91d4a5df3f541b746d2d8690a7c7b89556879015be3521640177a6dc6ee6df10
     imagePullPolicy: Always
     ports:
-    - containerPort: 3200
+    - containerPort: 3000
     securityContext:
       runAsNonRoot: true
       runAsUser: 10001
@@ -149,7 +149,7 @@ spec:
     - name: HOST
       value: 127.0.0.1
     - name: PORT
-      value: '3200'
+      value: '3000'
     - name: DB_HOST
       value: incidentcmd-db-proxy
     - name: DB_PORT
@@ -175,7 +175,7 @@ spec:
         command:
         - node
         - -e
-        - fetch('http://127.0.0.1:3200/',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))
+        - fetch('http://127.0.0.1:3000/',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))
       initialDelaySeconds: 15
       periodSeconds: 30
       timeoutSeconds: 5
@@ -192,7 +192,7 @@ spec:
           \            process.env.DB_PASSWORD_FILE, 'utf8'\n        ).trim(),\n \
           \       connectionTimeoutMillis: 2000,\n        query_timeout: 2000\n  \
           \  });\n\n    try {\n        await db.connect();\n        await db.query('SELECT\
-          \ 1');\n\n        const responses = await Promise.all([\n            fetch('http://127.0.0.1:3200/',\
+          \ 1');\n\n        const responses = await Promise.all([\n            fetch('http://127.0.0.1:3000/',\
           \ {\n                signal: AbortSignal.timeout(2000)\n            }),\n\
           \            fetch('http://127.0.0.1:8181/health', {\n                signal:\
           \ AbortSignal.timeout(2000)\n            }),\n            fetch('https://127.0.0.1:5200/health',\
@@ -206,10 +206,10 @@ spec:
       timeoutSeconds: 5
       failureThreshold: 3
   - name: frontend
-    image: localhost/incidentcmd-frontend@sha256:1ed53b1fcf598153749b883c8747c0735bbc5bdf9e5477a166268d429ad508a8
+    image: localhost/incidentcmd-frontend@sha256:b287e3bfaa296cb02d91ccf89ee9a84920c4078dbe1a992e931251b2b7379b1d
     imagePullPolicy: Always
     ports:
-    - containerPort: 8083
+    - containerPort: 8080
     securityContext:
       runAsNonRoot: true
       runAsUser: 10001
@@ -241,7 +241,7 @@ spec:
         - -q
         - -O
         - /dev/null
-        - http://127.0.0.1:8083/
+        - http://127.0.0.1:8080/
       initialDelaySeconds: 15
       periodSeconds: 30
       timeoutSeconds: 5
