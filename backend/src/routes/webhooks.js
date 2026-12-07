@@ -84,7 +84,7 @@ if (!uuidRegex.test(incident_id)) {
     // Step 5: Return the stored alert
     return res.status(201).json(rows[0]);
 
-  } catch (error) {
+  } catch {
     console.error('Webhook database operation failed');
 
     return res.status(500).json({

@@ -1,0 +1,99 @@
+.ic-login-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background: linear-gradient(135deg, #071426, #12345a);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.ic-login-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 42px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .3);
+  color: #15253d;
+}
+
+.ic-login-logo {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: #e7f1ff;
+  color: #1754a3;
+  font-size: 32px;
+  margin-bottom: 22px;
+}
+
+.ic-login-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #2563eb;
+}
+
+.ic-login-card h1 {
+  margin: 12px 0;
+  font-size: 30px;
+}
+
+.ic-login-subtitle {
+  color: #64748b;
+  margin-bottom: 30px;
+}
+
+.ic-login-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ic-login-card label {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.ic-login-card input {
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+.ic-login-card input:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.ic-login-card button {
+  margin-top: 12px;
+  padding: 14px;
+  background: #2563eb;
+  color: #fff;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ic-login-card button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.ic-login-error {
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.ic-login-footer {
+  margin-top: 28px;
+  color: #64748b;
+  font-size: 11px;
+  text-align: center;
+}

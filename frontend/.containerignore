@@ -1,26 +1,22 @@
-# Dependencies
-node_modules/
-**/node_modules/
-
-# Generated files
-build/
-dist/
-coverage/
-
-# Temporary files
+node_modules
+.git
 *.log
 *.bak
-*.step*.bak
-*.cloudops-backup
-*.tmp
 
-# Environment files
+
+# Sprint 4 security exclusions
+*.bak
+**/*.bak
+*.backup
+**/*.backup
+*-backup
+**/*-backup
 .env
 .env.*
-!.env.example
-
-# Editor and Git files
-.git/
-.vscode/
-.idea/
-.DS_Store
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+**/.venv
+**/node_modules
+.git

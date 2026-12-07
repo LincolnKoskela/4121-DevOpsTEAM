@@ -1,0 +1,685 @@
+/* CloudOps Sprint 4 - Workspace redesign */
+
+.cloudops-app {
+  --ic-surface: #ffffff;
+  --ic-subtle: #f8fafc;
+  --ic-hover: #eff6ff;
+  --ic-border: #e2e8f0;
+  --ic-text: #0f172a;
+  --ic-muted: #64748b;
+  --ic-blue: #2563eb;
+
+  font-family: Inter, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  color-scheme: light;
+}
+
+.cloudops-app[data-theme="dark"] {
+  --ic-surface: #111827;
+  --ic-subtle: #172033;
+  --ic-hover: #1e293b;
+  --ic-border: #334155;
+  --ic-text: #f1f5f9;
+  --ic-muted: #94a3b8;
+  --ic-blue: #60a5fa;
+
+  color-scheme: dark;
+}
+
+/* Main layout */
+
+.cloudops-app .cloudops-content {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+
+.cloudops-app .cloudops-main {
+  width: 100%;
+  max-width: 1600px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(14px, 2vw, 28px);
+  box-sizing: border-box;
+
+  container-name: cloudops-main;
+  container-type: inline-size;
+}
+
+.cloudops-main h1 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  letter-spacing: -0.7px;
+}
+
+.cloudops-main h2 {
+  font-size: 19px;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+}
+
+.cloudops-main h3 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.cloudops-main h4 {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cloudops-main .cloudops-card {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  align-self: start;
+  border: 1px solid var(--ic-border);
+  border-radius: 14px;
+  box-shadow: 0 2px 6px #0f172a06;
+}
+
+.cloudops-grid {
+  align-items: start;
+}
+
+.cloudops-grid > * {
+  min-width: 0;
+}
+
+/* Buttons and form controls */
+
+.cloudops-main .cloudops-button,
+.cloudops-main .cloudops-input {
+  font-size: 13px;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.cloudops-main .cloudops-input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 12px;
+}
+
+.cloudops-main .cloudops-button {
+  min-height: 38px;
+  padding: 9px 13px;
+  font-weight: 600;
+}
+
+.cloudops-app button:focus-visible,
+.cloudops-app a:focus-visible,
+.cloudops-app input:focus-visible,
+.cloudops-app select:focus-visible,
+.cloudops-app textarea:focus-visible,
+.ic-incident-list:focus-visible,
+.ic-activity-timeline:focus-visible {
+  outline: 2px solid var(--ic-blue);
+  outline-offset: 3px;
+}
+
+.cloudops-app button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Incident Explorer and Workspace */
+
+.ic-incident-console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 20px;
+}
+
+.ic-incident-console > * {
+  min-width: 0;
+  align-self: start;
+}
+
+@container cloudops-main (min-width: 960px) {
+  .ic-incident-console {
+    grid-template-columns:
+      minmax(260px, 310px)
+      minmax(0, 1fr);
+  }
+}
+
+.cloudops-app .ic-incident-explorer {
+  padding: 16px;
+}
+
+.ic-incident-explorer h2 {
+  margin: 0 0 16px;
+}
+
+.ic-incident-list {
+  display: grid;
+  gap: 9px;
+  align-content: start;
+  max-height: min(55vh, 530px);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  padding: 3px 5px 3px 3px;
+}
+
+@container cloudops-main (min-width: 960px) {
+  .ic-incident-list {
+    max-height: min(68vh, 680px);
+  }
+
+  .ic-incident-explorer .cloudops-input {
+    flex: 1 1 100% !important;
+    width: 100%;
+  }
+}
+
+/* Compact incident cards */
+
+.cloudops-app .cloudops-incident-card {
+  --ic-priority: #64748b;
+
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  text-align: left;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--ic-border);
+  border-inline-start: 4px solid var(--ic-priority);
+  border-radius: 10px;
+  background: var(--ic-surface);
+  color: var(--ic-text);
+  box-shadow: none;
+  transition: background 120ms ease,
+    border-color 120ms ease;
+}
+
+.cloudops-incident-card[data-priority="P0"],
+.ic-priority-tag[data-priority="P0"] {
+  --ic-priority: #dc2626;
+}
+
+.cloudops-incident-card[data-priority="P1"],
+.ic-priority-tag[data-priority="P1"] {
+  --ic-priority: #ea580c;
+}
+
+.cloudops-incident-card[data-priority="P2"],
+.ic-priority-tag[data-priority="P2"] {
+  --ic-priority: #d97706;
+}
+
+.cloudops-incident-card[data-priority="P3"],
+.ic-priority-tag[data-priority="P3"] {
+  --ic-priority: #2563eb;
+}
+
+.cloudops-app .cloudops-incident-card:hover {
+  background: var(--ic-hover);
+}
+
+.cloudops-app .cloudops-incident-card.is-selected {
+  border-color: var(--ic-blue);
+  border-inline-start-color: var(--ic-priority);
+  background: var(--ic-hover);
+}
+
+.cloudops-incident-card-top,
+.cloudops-incident-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cloudops-app .cloudops-incident-title {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cloudops-app .cloudops-incident-card-bottom {
+  font-size: 11px;
+  color: var(--ic-muted);
+  margin: 0;
+}
+
+.cloudops-app .cloudops-incident-priority {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ic-priority);
+}
+
+.ic-priority-tag,
+.ic-status-tag,
+.cloudops-app .cloudops-incident-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+  white-space: nowrap;
+  background: var(--ic-subtle);
+  border: 1px solid var(--ic-border);
+}
+
+.ic-priority-tag {
+  color: var(--ic-priority, var(--ic-text));
+}
+
+.ic-status-tag[data-status="open"],
+.cloudops-incident-card[data-status="open"]
+  .cloudops-incident-status {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.ic-status-tag[data-status="investigating"],
+.cloudops-incident-card[data-status="investigating"]
+  .cloudops-incident-status {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.ic-status-tag[data-status="resolved"],
+.cloudops-incident-card[data-status="resolved"]
+  .cloudops-incident-status {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ic-status-tag[data-status="closed"],
+.cloudops-incident-card[data-status="closed"]
+  .cloudops-incident-status {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.ic-workspace-jump {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ic-blue);
+}
+
+@container cloudops-main (min-width: 960px) {
+  .ic-workspace-jump {
+    display: none;
+  }
+}
+
+/* Selected incident workspace */
+
+.cloudops-app .ic-incident-workspace {
+  padding: clamp(14px, 2vw, 22px);
+  margin: 0;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 20px;
+}
+
+.ic-workspace-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ic-workspace-header > div:first-child {
+  flex: 1;
+  min-width: 160px;
+}
+
+.ic-eyebrow {
+  color: var(--ic-muted);
+  letter-spacing: 1.1px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ic-workspace-header h2 {
+  font-size: clamp(18px, 2vw, 24px);
+  margin: 7px 0;
+  line-height: 1.4;
+}
+
+.ic-workspace-header p {
+  color: var(--ic-muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.ic-workspace-status {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Workspace tabs */
+
+.ic-workspace-navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--ic-border);
+  border-radius: 10px;
+  background: var(--ic-subtle);
+  margin-bottom: 20px;
+}
+
+.ic-workspace-tab {
+  appearance: none;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ic-muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 13px;
+  min-height: 38px;
+  cursor: pointer;
+}
+
+.ic-workspace-tab:hover {
+  color: var(--ic-text);
+  background: var(--ic-hover);
+}
+
+.ic-workspace-tab.is-active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.ic-workspace-tab-content {
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  box-sizing: border-box;
+}
+
+.ic-workspace-tab-content[hidden] {
+  display: none !important;
+}
+
+.ic-workspace-tab-content > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Eliminate stretched cards */
+
+.cloudops-app .cloudops-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start !important;
+  grid-auto-rows: auto;
+  gap: 16px;
+}
+
+.cloudops-app .cloudops-workspace-panel {
+  min-width: 0;
+  min-height: 0 !important;
+  height: auto !important;
+  align-self: start !important;
+  max-width: 100%;
+}
+
+/* Personnel */
+
+.ic-workspace-tab-content .ic-personnel-panel {
+  padding: 0;
+  margin: 0;
+  border-top: 0;
+}
+
+.ic-personnel-row {
+  background: var(--ic-subtle);
+  border-color: var(--ic-border);
+}
+
+.ic-personnel-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ic-personnel-form {
+  padding: 16px;
+  background: var(--ic-subtle);
+  border: 1px solid var(--ic-border);
+  border-radius: 10px;
+}
+
+/* Recovery runbooks */
+
+.cloudops-app .cloudops-runbook-viewer {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.cloudops-runbook-viewer > .ic-personnel-heading {
+  margin-bottom: 14px;
+}
+
+.ic-runbook-overview,
+.ic-runbook-card {
+  min-width: 0;
+  height: auto;
+  padding: 16px;
+  border: 1px solid var(--ic-border);
+  border-radius: 12px;
+  background: var(--ic-surface);
+  box-shadow: none;
+}
+
+.ic-runbook-assign {
+  padding: 16px;
+  border: 1px solid var(--ic-border);
+  background: var(--ic-subtle);
+  border-radius: 10px;
+}
+
+.ic-runbook-card h4 {
+  margin: 0 0 12px;
+}
+
+.ic-runbook-steps {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+
+.ic-runbook-steps li {
+  padding: 12px;
+  margin-bottom: 6px;
+  background: var(--ic-subtle);
+  border: 1px solid var(--ic-border);
+  border-radius: 8px;
+}
+
+.ic-runbook-steps label {
+  align-items: flex-start;
+}
+
+.ic-runbook-steps input {
+  flex-shrink: 0;
+}
+
+.ic-runbook-steps p {
+  font-size: 12px;
+  color: var(--ic-muted);
+  margin: 7px 0 0 27px;
+}
+
+.ic-library-incident {
+  margin-top: 22px;
+}
+
+/* Compact activity timeline */
+
+.cloudops-app .cloudops-incident-timeline {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+}
+
+.ic-timeline-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cloudops-app .ic-activity-timeline {
+  max-height: min(58vh, 580px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  padding: 8px 12px 8px 15px;
+  margin: 16px 0 0;
+}
+
+.cloudops-app .ic-activity-timeline li {
+  padding: 0 8px 16px 18px;
+  gap: 12px;
+}
+
+.ic-timeline-content {
+  padding: 2px 0 10px;
+  border-bottom: 1px solid var(--ic-border);
+  font-size: 13px;
+}
+
+.ic-timeline-content p {
+  margin: 5px 0;
+  font-size: 12px;
+}
+
+.ic-timeline-content small {
+  font-size: 11px;
+  color: var(--ic-muted);
+  margin: 3px 0;
+}
+
+/* Incident investigation review */
+
+.ic-workspace-tab-content .ic-review-panel {
+  margin: 0;
+  padding: 16px;
+  border-color: var(--ic-border);
+  background: var(--ic-surface);
+}
+
+.ic-review-form {
+  gap: 14px;
+}
+
+.ic-review-form textarea {
+  min-height: 96px;
+  background: var(--ic-subtle);
+  color: var(--ic-text);
+}
+
+/* Administration and audit tables */
+
+.ic-admin-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.ic-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ic-admin-table th {
+  background: var(--ic-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.ic-admin-table th,
+.ic-admin-table td {
+  padding: 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--ic-border);
+}
+
+.ic-admin-table tbody tr:hover {
+  background: var(--ic-subtle);
+}
+
+/* Narrow screens */
+
+@container cloudops-main (max-width: 550px) {
+  .ic-workspace-tab {
+    flex: 1 1 100px;
+    font-size: 12px;
+    padding: 9px;
+  }
+
+  .ic-incident-list {
+    max-height: 340px;
+  }
+
+  .ic-workspace-header > div:first-child {
+    flex-basis: 100%;
+  }
+
+  .ic-personnel-row {
+    flex-wrap: wrap;
+  }
+
+  .ic-runbook-card,
+  .ic-runbook-overview {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .cloudops-app .cloudops-main {
+    padding: 12px;
+  }
+}
+
+/* Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .cloudops-app *,
+  .cloudops-app *::before,
+  .cloudops-app *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,13 @@
+BEGIN;
+
+ALTER TABLE public.auth_users
+    ADD COLUMN IF NOT EXISTS first_name
+        VARCHAR(80) NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS last_name
+        VARCHAR(80) NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS display_name
+        VARCHAR(80) NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS auth_version
+        INTEGER NOT NULL DEFAULT 0;
+
+COMMIT;

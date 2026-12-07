@@ -2,3 +2,18 @@
 # Python generated files
 __pycache__/
 *.py[cod]
+
+# Sprint 4 - Local files and sensitive configuration
+*.bak
+*.backup
+*-backup
+*.orig
+.env
+.env.*
+!.env.example
+!.env.sample
+__pycache__/
+*.pyc
+.venv/
+.venvs/
+*.tar

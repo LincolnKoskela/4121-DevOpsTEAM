@@ -1,66 +1,476 @@
-# .github/workflows/pipeline.yml
-name: IncidentCommand Pipeline
-on: [push, pull_request]
+
+name: IncidentCommand DevSecOps Pipeline
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   lint:
+    name: Backend Lint and Frontend Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cd backend && npm install && npm run lint
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci --prefix backend
+
+      - name: Run ESLint
+        run: npm run lint --prefix backend
+
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend --include=dev
+
+      - name: Run frontend TypeScript validation
+        run: npm run typecheck --prefix frontend
+
+      - name: Run frontend tests
+        run: npm test --prefix frontend
+
 
   sast:
+    name: Static Security Analysis
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: returntocorp/semgrep-action@v1
-        with: { config: auto }            # warn only in S0-S1
-      - run: pip install --break-system-packages bandit && bandit -r services/ -l || true
-
-  build:
-    runs-on: ubuntu-latest
-    needs: [lint, sast]
-    steps:
-      - uses: actions/checkout@v4
-      - run: podman build -t incidentcmd-api ./backend
-      - run: podman build -t incidentcmd-runbook ./services/runbook
-      - run: podman build -t incidentcmd-frontend ./frontend
-      - run: podman save -o api.tar incidentcmd-api
-      - run: podman save -o runbook.tar incidentcmd-runbook
-      - run: podman save -o frontend.tar incidentcmd-frontend
-      - uses: actions/upload-artifact@v4
+      - name: Configure Python 3.12
+        uses: actions/setup-python@v6
         with:
-          name: built-images
+          python-version: '3.12'
+
+      - name: Verify Python version
+        run: python --version
+      - uses: actions/checkout@v4
+
+      - name: Install Semgrep and Bandit
+        run: |
+          python -m pip install semgrep==1.136.0 bandit==1.8.6
+
+      - name: Fix Semgrep dependency compatibility
+        run: |
+          python -m pip install setuptools==80.9.0
+          python -m pip check
+          python -c "import pkg_resources; print('Dependency validation passed')"
+          semgrep --version
+          bandit --version
+
+      - name: Run Semgrep
+        run: |
+          semgrep scan --config p/security-audit --metrics off --strict \
+            backend/src frontend/src services/runbook/app \
+            --severity ERROR \
+            --error \
+            --json --output semgrep-report.json
+
+      - name: Run Bandit
+        run: |
+          bandit -r services/runbook/app \
+            -ll -ii \
+            -f json -o bandit-report.json
+
+      - name: Upload SAST reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
           path: |
-            api.tar
-            runbook.tar
-            frontend.tar
+            semgrep-report.json
+            bandit-report.json
+          if-no-files-found: warn
 
   scan:
+    name: Sprint 5 Build and Container Security
     runs-on: ubuntu-latest
-    needs: build
+    needs: [lint, sast]
+
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: built-images
+
+      - name: Verify Podman
+        run: podman version
+
+      - name: Build Sprint 4 API
+        run: |
+          podman build --format docker \
+            -t localhost/incidentcmd-api:sprint4 \
+            -f backend/Containerfile backend/
+
+      - name: Build legacy runbook for security assessment
+        run: |
+          podman build --format docker \
+            -t localhost/incidentcmd-runbook:sprint3 \
+            -f services/runbook/Containerfile \
+            services/runbook/
+
+      - name: Build Sprint 4 report service
+        run: |
+          podman build --format docker --pull=missing \
+            -t localhost/incidentcmd-report:sprint4 \
+            -f services/runbook/Containerfile.report-sprint4 \
+            services/runbook/
+
+      - name: Build Sprint 4 frontend
+        run: |
+          podman build --format docker \
+            -t localhost/incidentcmd-frontend:sprint4 \
+            -f frontend/Containerfile.sprint4 frontend/
+
+      - name: Retrieve OPA image
+        run: |
+          podman pull docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9
+
+      - name: Validate Python report module
+        run: |
+          podman run --rm --network none \
+            --entrypoint python \
+            localhost/incidentcmd-report:sprint4 \
+            -B -c 'import report_v4; print("Report module validated")'
+
+      - name: Validate Nginx configuration
+        run: |
+          podman run --rm --network none \
+            localhost/incidentcmd-frontend:sprint4 nginx -t -e stderr
+
       - name: Install Trivy
-        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
-      - run: trivy image --input api.tar     --exit-code 0   # warn S0-S2
-      - run: trivy image --input runbook.tar --exit-code 0
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL \
+            https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+            -o /tmp/install-trivy.sh
+          sh /tmp/install-trivy.sh -b "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install Grype
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL \
+            https://raw.githubusercontent.com/anchore/grype/main/install.sh \
+            -o /tmp/install-grype.sh
+          sh /tmp/install-grype.sh -b "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Update vulnerability databases
+        run: |
+          trivy image --download-db-only
+          grype db update
+          grype db status
+
+      - name: Scan Sprint 4 container images
+        shell: bash
+        run: |
+          mkdir -p security-reports
+
+          failed=0
+
+          for service in api frontend report runbook opa; do
+
+            case "$service" in
+              runbook)
+                image="localhost/incidentcmd-runbook:sprint3"
+                ;;
+              opa)
+                image="docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9"
+                ;;
+              *)
+                image="localhost/incidentcmd-${service}:sprint4"
+                ;;
+            esac
+
+            echo "Scanning $image"
+
+            podman save --format docker-archive \
+              -o image.tar "$image"
+
+            trivy image \
+              --input image.tar \
+              --scanners vuln \
+              --severity HIGH,CRITICAL \
+              --exit-code 1 \
+              --format table \
+              --output "security-reports/trivy-${service}.txt" \
+              || failed=1
+
+            grype docker-archive:image.tar \
+              --fail-on high \
+              -o table \
+              > "security-reports/grype-${service}.txt" \
+              || failed=1
+
+            rm -f image.tar
+
+          done
+
+          exit "$failed"
+
+      - name: Upload vulnerability reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprint4-vulnerability-reports
+          path: security-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
 
   policy:
+    name: Infrastructure Policy Scanning
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - uses: actions/checkout@v4
+
       - name: Install Checkov
-        run: pip install --break-system-packages checkov
-      - run: checkov -d infra/ --soft-fail   # warn S0-S3
+        run: python -m pip install checkov==3.4.3
+
+      - name: Scan infrastructure
+        run: |
+          failed=0
+
+          checkov -d infra/ || failed=1
+
+          for file in \
+            backend/Containerfile \
+            frontend/Containerfile.sprint4 \
+            services/runbook/Containerfile \
+            services/runbook/Containerfile.report-sprint4
+          do
+            temp=$(mktemp -d)
+            cp "$file" "$temp/Dockerfile"
+            checkov --framework dockerfile -f "$temp/Dockerfile" || failed=1
+            rm -rf -- "$temp"
+          done
+
+          exit "$failed"
+
+
+
+  opa-policy-gate:
+    name: OPA Policy Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Retrieve pinned OPA image
+        run: |
+          podman pull docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9
+          podman run --rm docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9 version
+
+      - name: Validate Rego policies
+        run: |
+          podman run --rm --network none \
+            -v "$PWD/policy/rego:/policies:ro" \
+            --entrypoint /opa \
+            docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9 \
+            check --strict /policies
+
+      - name: Run Rego authorization tests
+        run: |
+          podman run --rm --network none \
+            -v "$PWD/policy/rego:/policies:ro" \
+            --entrypoint /opa \
+            docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9 \
+            test /policies -v
+
+
+  snyk:
+    name: Snyk SCA (${{ matrix.service }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: backend
+            directory: backend
+            manifest: package.json
+            manager: npm
+
+          - service: frontend
+            directory: frontend
+            manifest: package.json
+            manager: npm
+
+          - service: runbook
+            directory: services/runbook
+            manifest: requirements.txt
+            manager: pip
+
+          - service: report
+            directory: services/runbook
+            manifest: requirements-report.txt
+            manager: pip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Snyk CLI
+        run: |
+          npm install -g snyk@1.1309.1
+          snyk --version
+
+      - name: Install npm dependencies for Snyk
+        if: matrix.manager == 'npm'
+        working-directory: ${{ matrix.directory }}
+        run: |
+          npm ci --include=dev
+          test -d node_modules
+
+      - name: Install Python dependencies
+        if: matrix.manager == 'pip'
+        working-directory: ${{ matrix.directory }}
+        run: |
+          python -m venv "$RUNNER_TEMP/snyk-venv"
+          "$RUNNER_TEMP/snyk-venv/bin/python" \
+            -m pip install -r "${{ matrix.manifest }}"
+          "$RUNNER_TEMP/snyk-venv/bin/python" \
+            -m pip check
+
+      - name: Run blocking Snyk scan
+        working-directory: ${{ matrix.directory }}
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          set -e
+
+          test -n "$SNYK_TOKEN" || {
+            echo "ERROR: SNYK_TOKEN is not configured"
+            exit 1
+          }
+
+          mkdir -p "$GITHUB_WORKSPACE/sca-reports"
+
+          report="$GITHUB_WORKSPACE/sca-reports/snyk-${{ matrix.service }}.json"
+
+          if [ "${{ matrix.manager }}" = "npm" ]; then
+            snyk test \
+              --file=package.json \
+              --package-manager=npm \
+              --dev \
+              --severity-threshold=critical \
+              --json-file-output="$report"
+          else
+            snyk test \
+              --file="${{ matrix.manifest }}" \
+              --package-manager=pip \
+              --command="$RUNNER_TEMP/snyk-venv/bin/python" \
+              --severity-threshold=critical \
+              --json-file-output="$report"
+          fi
+
+          test -s "$report"
+
+      - name: Upload Snyk report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snyk-${{ matrix.service }}-report
+          path: sca-reports/
+          if-no-files-found: error
+          retention-days: 30
+
+  dependency-check:
+    name: OWASP Dependency-Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Dependency-Check
+        run: |
+          VERSION=13.0.0
+
+          curl -fsSL \
+            "https://github.com/dependency-check/DependencyCheck/releases/download/v${VERSION}/dependency-check-${VERSION}-release.zip" \
+            -o "$RUNNER_TEMP/dependency-check.zip"
+
+          unzip -q "$RUNNER_TEMP/dependency-check.zip" \
+            -d "$RUNNER_TEMP"
+
+          "$RUNNER_TEMP/dependency-check/bin/dependency-check.sh" --version
+
+      - name: Install npm dependencies for OWASP
+        run: |
+          npm ci --prefix backend --include=dev
+          npm ci --prefix frontend --include=dev
+          test -d backend/node_modules
+          test -d frontend/node_modules
+
+      - name: Run blocking dependency scan
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          set -e
+
+          test -n "$NVD_API_KEY" || {
+            echo "ERROR: NVD_API_KEY is not configured"
+            exit 1
+          }
+
+          mkdir -p dependency-reports
+
+          "$RUNNER_TEMP/dependency-check/bin/dependency-check.sh" \
+            --project IncidentCommand \
+            --scan backend/package.json \
+            --scan backend/package-lock.json \
+            --scan frontend/package.json \
+            --scan frontend/package-lock.json \
+            --scan services/runbook/requirements.txt \
+            --scan services/runbook/requirements-report.txt \
+            --enableExperimental \
+            --format HTML \
+            --format JSON \
+            --out dependency-reports \
+            --failOnCVSS 7 \
+            --nvdApiKey "$NVD_API_KEY"
+
+          test -s dependency-reports/dependency-check-report.html
+          test -s dependency-reports/dependency-check-report.json
+
+      - name: Upload dependency reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-dependency-check-reports
+          path: dependency-reports/
+          if-no-files-found: error
+          retention-days: 30
 
   deploy:
+    name: Deployment Placeholder
     runs-on: ubuntu-latest
-    needs: [scan, policy]
-    if: github.ref == 'refs/heads/main'
+    needs: [scan, policy, opa-policy-gate, snyk, dependency-check]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
-      - run: echo "Deploy step — implement in Sprint 2"
+      - name: Deployment notice
+        run: |
+          echo "CI/CD validation complete."
+          echo "Production deployment is not configured."

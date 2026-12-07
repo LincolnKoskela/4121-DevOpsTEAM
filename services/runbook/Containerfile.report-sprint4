@@ -1,0 +1,49 @@
+FROM docker.io/library/python@sha256:69ebe56e2a764c399514a0a6117131cb730cc4d0e71e85c08deb9af74cbb9f41
+
+RUN apk upgrade --no-cache
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /opt/sprint4-report
+
+COPY requirements-report.txt .
+
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir -r requirements-report.txt \
+    && python -m pip check
+
+RUN addgroup -S -g 10001 report \
+    && adduser -S -D -H -u 10001 -G report report
+
+COPY --chown=10001:10001 app/report_v4.py .
+
+
+# Remove optional runtime components not required by reporting.
+RUN set -eux; \
+    python -m pip check; \
+    python -c 'import _sqlite3, os; os.remove(_sqlite3.__file__)'; \
+    deps="$(apk info -R .python-rundeps | awk '/^so:/{print}')"; \
+    printf '%s\n' "$deps" | grep '^so:libsqlite3\.so\.'; \
+    remaining="$(printf '%s\n' "$deps" | grep -v '^so:libsqlite3\.so\.')"; \
+    test -n "$remaining"; \
+    apk add --no-network --virtual .report-rundeps $remaining; \
+    apk del --no-network .python-rundeps; \
+    if apk info -e sqlite-libs; then \
+        echo "SQLite is still required by another package"; \
+        exit 1; \
+    fi; \
+    python -m pip uninstall -y pip; \
+    python -c 'import shutil, sysconfig; from pathlib import Path; shutil.rmtree(Path(sysconfig.get_path("stdlib")) / "ensurepip")'; \
+    python -c 'import importlib.util; assert importlib.util.find_spec("pip") is None; assert importlib.util.find_spec("_sqlite3") is None'
+
+
+USER 10001:10001
+
+EXPOSE 5200
+
+ENTRYPOINT ["python", "-m", "uvicorn"]
+
+CMD ["report_v4:app", "--host", "127.0.0.1", "--port", "5200", "--ssl-certfile", "/run/secrets/report_cert.pem", "--ssl-keyfile", "/run/secrets/report_key.pem"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["python", "-c", "import ssl, urllib.request; ctx=ssl.create_default_context(cafile='/run/secrets/report_ca.pem'); assert urllib.request.urlopen('https://127.0.0.1:5200/health', context=ctx, timeout=3).status == 200"]

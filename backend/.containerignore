@@ -1,0 +1,13 @@
+
+# Sprint 4 security exclusions
+**/*.bak
+**/*.bak.*
+**/*-backup
+**/*.backup
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/node_modules
+.git
+security-reports
