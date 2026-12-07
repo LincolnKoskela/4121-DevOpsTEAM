@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   lint:
-    name: Backend Lint
+    name: Backend Lint and Frontend Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +27,17 @@ jobs:
 
       - name: Run ESLint
         run: npm run lint --prefix backend
+
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend --include=dev
+
+      - name: Run frontend TypeScript validation
+        run: npm run typecheck --prefix frontend
+
+      - name: Run frontend tests
+        run: npm test --prefix frontend
+
 
   sast:
     name: Static Security Analysis
@@ -405,6 +416,13 @@ jobs:
             -d "$RUNNER_TEMP"
 
           "$RUNNER_TEMP/dependency-check/bin/dependency-check.sh" --version
+
+      - name: Install npm dependencies for OWASP
+        run: |
+          npm ci --prefix backend --include=dev
+          npm ci --prefix frontend --include=dev
+          test -d backend/node_modules
+          test -d frontend/node_modules
 
       - name: Run blocking dependency scan
         env:

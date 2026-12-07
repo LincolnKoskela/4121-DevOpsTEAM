@@ -526,7 +526,7 @@ router.get('/incident/:id/postmortem', async (req, res) => {
         throw new Error('Invalid PDF report');
       }
 
-    } catch (error) {
+    } catch {
       console.error('Postmortem service request failed');
 
       return res.status(502).json({

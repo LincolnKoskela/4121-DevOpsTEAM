@@ -127,7 +127,7 @@ router.post('/logout', requireCsrf, async (req, res) => {
 
       actor = result.rows[0] || null;
 
-    } catch (error) {
+    } catch {
       console.error('Logout actor lookup unavailable');
     }
   }
