@@ -78,7 +78,7 @@ jobs:
           if-no-files-found: warn
 
   scan:
-    name: Sprint 4 Build and Container Security
+    name: Sprint 5 Build and Container Security
     runs-on: ubuntu-latest
     needs: [lint, sast]
 
@@ -271,10 +271,178 @@ jobs:
             docker.io/openpolicyagent/opa@sha256:122d5f681998773f0d25825dcb27d42e33f3324c0944206f44b5e6c6be3d4ef9 \
             test /policies -v
 
+
+  snyk:
+    name: Snyk SCA (${{ matrix.service }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: backend
+            directory: backend
+            manifest: package.json
+            manager: npm
+
+          - service: frontend
+            directory: frontend
+            manifest: package.json
+            manager: npm
+
+          - service: runbook
+            directory: services/runbook
+            manifest: requirements.txt
+            manager: pip
+
+          - service: report
+            directory: services/runbook
+            manifest: requirements-report.txt
+            manager: pip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Snyk CLI
+        run: |
+          npm install -g snyk@1.1309.1
+          snyk --version
+
+      - name: Install Python dependencies
+        if: matrix.manager == 'pip'
+        working-directory: ${{ matrix.directory }}
+        run: |
+          python -m venv "$RUNNER_TEMP/snyk-venv"
+          "$RUNNER_TEMP/snyk-venv/bin/python" \
+            -m pip install -r "${{ matrix.manifest }}"
+          "$RUNNER_TEMP/snyk-venv/bin/python" \
+            -m pip check
+
+      - name: Run blocking Snyk scan
+        working-directory: ${{ matrix.directory }}
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          set -e
+
+          test -n "$SNYK_TOKEN" || {
+            echo "ERROR: SNYK_TOKEN is not configured"
+            exit 1
+          }
+
+          mkdir -p "$GITHUB_WORKSPACE/sca-reports"
+
+          report="$GITHUB_WORKSPACE/sca-reports/snyk-${{ matrix.service }}.json"
+
+          if [ "${{ matrix.manager }}" = "npm" ]; then
+            snyk test \
+              --file=package.json \
+              --package-manager=npm \
+              --dev \
+              --severity-threshold=critical \
+              --json-file-output="$report"
+          else
+            snyk test \
+              --file="${{ matrix.manifest }}" \
+              --package-manager=pip \
+              --command="$RUNNER_TEMP/snyk-venv/bin/python" \
+              --severity-threshold=critical \
+              --json-file-output="$report"
+          fi
+
+          test -s "$report"
+
+      - name: Upload Snyk report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snyk-${{ matrix.service }}-report
+          path: sca-reports/
+          if-no-files-found: error
+          retention-days: 30
+
+  dependency-check:
+    name: OWASP Dependency-Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Dependency-Check
+        run: |
+          VERSION=13.0.0
+
+          curl -fsSL \
+            "https://github.com/dependency-check/DependencyCheck/releases/download/v${VERSION}/dependency-check-${VERSION}-release.zip" \
+            -o "$RUNNER_TEMP/dependency-check.zip"
+
+          unzip -q "$RUNNER_TEMP/dependency-check.zip" \
+            -d "$RUNNER_TEMP"
+
+          "$RUNNER_TEMP/dependency-check/bin/dependency-check.sh" --version
+
+      - name: Run blocking dependency scan
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          set -e
+
+          test -n "$NVD_API_KEY" || {
+            echo "ERROR: NVD_API_KEY is not configured"
+            exit 1
+          }
+
+          mkdir -p dependency-reports
+
+          "$RUNNER_TEMP/dependency-check/bin/dependency-check.sh" \
+            --project IncidentCommand \
+            --scan backend/package.json \
+            --scan backend/package-lock.json \
+            --scan frontend/package.json \
+            --scan frontend/package-lock.json \
+            --scan services/runbook/requirements.txt \
+            --scan services/runbook/requirements-report.txt \
+            --enableExperimental \
+            --format HTML \
+            --format JSON \
+            --out dependency-reports \
+            --failOnCVSS 7 \
+            --nvdApiKey "$NVD_API_KEY"
+
+          test -s dependency-reports/dependency-check-report.html
+          test -s dependency-reports/dependency-check-report.json
+
+      - name: Upload dependency reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-dependency-check-reports
+          path: dependency-reports/
+          if-no-files-found: error
+          retention-days: 30
+
   deploy:
     name: Deployment Placeholder
     runs-on: ubuntu-latest
-    needs: [scan, policy, opa-policy-gate]
+    needs: [scan, policy, opa-policy-gate, snyk, dependency-check]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
       - name: Deployment notice
