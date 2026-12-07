@@ -316,6 +316,13 @@ jobs:
           npm install -g snyk@1.1309.1
           snyk --version
 
+      - name: Install npm dependencies for Snyk
+        if: matrix.manager == 'npm'
+        working-directory: ${{ matrix.directory }}
+        run: |
+          npm ci --include=dev
+          test -d node_modules
+
       - name: Install Python dependencies
         if: matrix.manager == 'pip'
         working-directory: ${{ matrix.directory }}
