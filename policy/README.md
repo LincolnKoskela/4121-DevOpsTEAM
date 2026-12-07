@@ -155,7 +155,7 @@ POLICY-15: Runbook authorization
 - Threat mitigated: Only authorized individuals/roles can see and access runbook.
 - How to extend: Only let people edit steps on incidents they're part of.
 
-POLICY-16:
+POLICY-16: Postmortem authorization
 - Rule: A logged-in commander can read the postmortem for a specific incident's runbook.
 - Threat mitigated: Logged-out people and strangers are blocked. It's read-only.
 - How to extend: Keep a log of who reads postmortems, since they can be sensitive.
