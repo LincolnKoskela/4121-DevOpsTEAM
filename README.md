@@ -6,7 +6,7 @@
 ### Secure Incident Management & Response Platform
 
 **INET 4121 — DevOps II: Advanced DevSecOps**  
-University of Minnesota | Fall 2026
+University of Minnesota–Twin Cites | Fall 2026
 
 [![Pipeline](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml)
 
@@ -63,7 +63,7 @@ The application server hosts containerized services using rootless Podman, while
 
 <div align="center">
 
-![IncidentCommand Architecture](docs/ICArc.png)
+![IncidentCommand Architecture](docs/Screenshot%202026-12-08%20103655.png)
 
 *IncidentCommand System Architecture*
 
@@ -405,7 +405,7 @@ IncidentCommand was developed incrementally across six sprints, with each sprint
 **DevOps Team 4121**
 
 | Name | GitHub |
-|---|---|---|
+|---|---|
 | Lincoln Koskela | [LincolnKoskela](https://github.com/LincolnKoskela) |
 | Faiso Hussein | [faisoabdirisak](https://github.com/faisoabdirisak) |
 | Fenky Wah | [fenkur](https://github.com/fenkur) |
