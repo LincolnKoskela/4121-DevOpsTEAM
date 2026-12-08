@@ -1,5 +1,7 @@
 # IncidentCommand
 
+[![Pipeline](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml)
+
 **INET 4121 – DevOps II: Advanced DevSecOps**  
 University of Minnesota | Fall 2026
 
@@ -331,3 +333,20 @@ The /runbooks endpoint accepts POST requests. GET returns HTTP 405 by design.
 
 Sprint 3 delivered automated incident escalation, a React CloudOps dashboard, PDF post-mortem generation, container security improvements, and automated DevSecOps validation.
 
+
+## Sprint 5 Live Deployment Verification
+
+Smoke tests performed on VM-1 on December 8, 2026.
+
+| Service | Port | Result |
+|---|---|---|
+| React Frontend | 8080 | HTTP 200 OK |
+| Node.js API | 3000 | HTTP 200 OK |
+| Incident API | 3000 | HTTP 401 - Authentication enforced |
+| Nginx API Proxy | 8080 | HTTP 401 - Authentication enforced |
+| Python Reporting | 5200 | HTTPS 200 OK |
+| OPA | 8181 | HTTP 200 OK |
+
+All tested service endpoints responded as expected.
+Authenticated functionality, running container status,
+and the latest deployed build were not independently verified.

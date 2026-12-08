@@ -235,7 +235,7 @@ jobs:
         run: |
           failed=0
 
-          checkov -d infra/ || failed=1
+          checkov -d infra/ --external-checks-dir infra/checkov/ --run-all-external-checks || failed=1
 
           for file in \
             backend/Containerfile \
