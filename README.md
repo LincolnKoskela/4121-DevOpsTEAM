@@ -1,216 +1,103 @@
+
+<div align="center">
+
 # IncidentCommand
+
+### Secure Incident Management & Response Platform
+
+**INET 4121 — DevOps II: Advanced DevSecOps**  
+University of Minnesota | Fall 2026
 
 [![Pipeline](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml)
 
-**INET 4121 – DevOps II: Advanced DevSecOps**  
-University of Minnesota | Fall 2026
+![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react)
+![Node.js](https://img.shields.io/badge/Node.js-Backend-339933?logo=nodedotjs)
+![Python](https://img.shields.io/badge/Python-Services-3776AB?logo=python)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql)
+![Podman](https://img.shields.io/badge/Podman-Containers-892CA0?logo=podman)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?logo=githubactions)
+![OPA](https://img.shields.io/badge/OPA-Policy_as_Code-555555)
+
+[Overview](#overview) •
+[Architecture](#system-architecture) •
+[Security](#devsecops-pipeline) •
+[Deployment](#deployment-verification) •
+[Documentation](#project-documentation) •
+[Team](#project-team)
+
+</div>
+
+---
 
 ## Overview
 
 IncidentCommand is an internal incident management platform designed to help organizations track incidents, coordinate responders, manage alerts, and execute standardized response procedures.
 
-The platform brings these functions together into a centralized system, providing personnel with an organized way to manage incidents and support operational decision-making.
+The platform provides a centralized War Room where personnel can manage incidents throughout their lifecycle and support operational decision-making.
 
-Our objective is to deliver a reliable, secure, and scalable application through a service-based architecture supported by containerization, automated security testing, and continuous integration.
+Our objective is to demonstrate how application development, infrastructure management, and security can be integrated through a unified DevSecOps workflow.
 
 ## Key Features
 
-- **Incident Management:** Declare, prioritize, track, and resolve incidents.
-- **War Room Dashboard:** View incident timelines, alerts, responder assignments, and incident status.
-- **Responder Coordination:** Assign personnel and manage responsibilities during incidents.
-- **Runbook Automation:** Access and execute standardized incident response procedures.
-- **Webhook Integration:** Receive external alerts with HMAC-SHA256 signature verification.
-- **Escalation Timers:** Automatically identify incidents requiring additional attention based on priority.
-- **Post-Mortem Reports:** Generate structured PDF reports following incident resolution.
-- **Role-Based Access Control (RBAC):** Enforce permissions based on assigned user roles.
-
-## Platform Architecture
-
-IncidentCommand uses a service-based architecture distributed across two RHEL virtual machines.
-
-The application server hosts containerized application services using rootless Podman, while a separate database server hosts PostgreSQL.
-
-| Component | Technology | Purpose |
-|---|---|---|
-| Frontend | React / Nginx | Provides the War Room user interface |
-| Backend | Node.js / Express | Manages incidents, responders, alerts, and application logic |
-| Runbook Service | Python / FastAPI | Manages incident response procedures |
-| Reporting | Python / ReportLab | Generates post-mortem PDF reports |
-| Database | PostgreSQL | Stores incident and response data |
-| Authorization | OPA / Rego | Evaluates role-based access policies |
-| Containerization | Podman | Provides isolated application environments |
-| CI/CD | GitHub Actions | Automates builds and security validation |
-
-### System Architecture
-
-<!-- Insert architecture diagram here -->
-
-## DevSecOps Pipeline
-
-Security is integrated throughout the development lifecycle using GitHub Actions. The pipeline automates code validation, container builds, vulnerability scanning, and policy enforcement.
-
-Security gates are configured to prevent builds from progressing when blocking vulnerabilities or policy violations are detected.
-
-### Security Tools
-
-| Category | Tools | Purpose |
-|---|---|---|
-| SAST | Semgrep, Bandit | Identify vulnerabilities in application source code |
-| SCA | Snyk, OWASP Dependency-Check | Identify vulnerable third-party dependencies |
-| Container Security | Trivy, Grype | Identify vulnerabilities within container images |
-| Policy-as-Code | OPA / Rego | Enforce application authorization policies |
-| Infrastructure Security | Checkov | Validate infrastructure security configurations |
-
-### Security Measures
-
-- Rootless Podman and non-root container execution.
-- Container base images pinned by digest.
-- Dependency vulnerability scanning and remediation.
-- Removal of unnecessary runtime components.
-- Role-based access control.
-- HMAC-SHA256 webhook signature verification.
-- Blocking security gates.
-- Runtime secrets management.
-
-## Role-Based Access Control
-
-IncidentCommand uses OPA and Rego to define and enforce authorization policies.
-
-| Role | Responsibilities |
+| Feature | Description |
 |---|---|
-| Incident Commander | Declare high-priority incidents, assign commanders, and close incidents |
-| Responder | Update incident status and complete runbook steps |
-| Observer | View incident information without modifying records |
-
-Authorization policies help protect sensitive incident data and prevent unauthorized actions.
-
-## Development History
-
-IncidentCommand was developed incrementally across six sprints, with each sprint introducing additional functionality and security controls.
-
-| Sprint | Focus | Key Deliverables |
-|---|---|---|
-| Sprint 0 | Infrastructure | RHEL VMs, Podman, repository setup, CI/CD foundation |
-| Sprint 1 | Core Backend | Incident API, PostgreSQL schema, secure webhooks, SAST |
-| Sprint 2 | Application Integration | React War Room, Python runbook service, dependency scanning |
-| Sprint 3 | Container Security | Escalation timers, post-mortem reports, container hardening |
-| Sprint 4 | Policy-as-Code | RBAC, OPA, Checkov, blocking security gates |
-| Sprint 5 | Final Validation | Security report, architecture documentation, threat model, demonstration |
-
-## Security Assessment
-
-Throughout development, we addressed security vulnerabilities by updating dependencies, hardening container images, and removing unnecessary software.
-
-Our latest Sprint 4 security assessment produced the following results:
-
-| Security Tool | Result |
-|---|---|
-| Semgrep | Zero findings |
-| Bandit | Zero findings |
-| Trivy | Zero HIGH or CRITICAL findings |
-| Grype | Zero HIGH or CRITICAL findings |
-| Checkov | Passed |
-| OPA | Passed |
-
-Grype identified 40 remaining lower-severity findings, none of which exceeded the established blocking threshold.
-
-Final Sprint 5 validation and updated SCA verification are pending.
-
-## Repository Structure
-
-    IncidentCommand/
-    ├── frontend/           # React War Room UI
-    ├── backend/            # Node.js Incident API
-    ├── services/           # Python application services
-    ├── infra/              # Infrastructure configurations
-    ├── policy/             # OPA/Rego authorization policies
-    └── .github/workflows/  # CI/CD pipeline
-
-## Project Documentation
-
-- System Architecture Diagram
-- Security Scan Report
-- Threat Model
-- Security Policy Documentation
-- Project Demonstration
-
-## Conclusion
-
-IncidentCommand demonstrates how application development, infrastructure management, and security can be integrated into a unified DevSecOps workflow.
-
-By incorporating automated security scanning, containerization, and policy enforcement throughout development, we established a foundation for a secure and maintainable incident management platform.
-
-## DevOps Team 4121
-
-| Name | Email | Github | Role | 
-| ---- | ----- | ------ | ---- |
-| Lincoln Koskela | koske113@umn.edu | LincolnKoskela | Project Lead |
-| Faiso Hussein | husse553@umn.edu | faisoabdirisak | Sprint Cordinator | 
-| Fenky Wah | wah00021@umn.edu | fenkur | Reviewer / QA |
-| Kirubail Yenew | yenew004@umn.edu | KirubailSchool | Tech Lead |
-| Vang Thao | thao1102@umn.edu | vangthao-1102 | Documentation | 
-
-## Jira Board 
-| Sprint # | 
-| -------- |
-| [Incident Command](https://inet4121-spring-2026.atlassian.net/jira/software/projects/INET/boards/34/backlog) | 
-
-
-## Port Status
-| Port # | Service | 
-| ------ | ------- | 
-| 8082 | User | 
-| 8082 | Frontend (React) | 
-| 5100 | Runbook Service | 
-| 3100 | Backend (Node.js) | 
-| 5432 | Database | 
-
-## System Architecture
-
-![IncidentCommand Architecture](docs/ICArc.png)
-
-## Links
-
-- [Team Charter](https://docs.google.com/document/d/1sV1QwH8ecxSYxVmtXZKglf6mhgYD3GBoIoWfkIKETIA/edit?tab=t.0)
-- [Jira](https://inet4121-spring-2026.atlassian.net/jira/software/projects/INET/boards/34/backlog)
-
+| Incident Management | Declare, prioritize, investigate, resolve, and close incidents. |
+| War Room Dashboard | Monitor incidents, alerts, timelines, and responder assignments. |
+| Responder Coordination | Assign personnel and manage incident responsibilities. |
+| Runbook Automation | Execute standardized incident response procedures. |
+| Webhook Integration | Receive external alerts with HMAC-SHA256 signature verification. |
+| Escalation Timers | Identify incidents requiring additional attention based on priority. |
+| Post-Mortem Reporting | Generate structured PDF reports following incident resolution. |
+| Access Control | Enforce permissions through OPA and role-based authorization policies. |
+| User Administration | Manage application users, roles, and account status. |
+| Audit Logging | Maintain records of application and incident-related activity. |
+| Incident Reviews | Support incident review and reopening workflows. |
 
 ---
 
-## Sprint 3 — Incident Command DevSecOps
+## System Architecture
 
-### Overview
+IncidentCommand uses a service-based architecture distributed across two Red Hat Enterprise Linux virtual machines.
 
-Sprint 3 enhances the Incident Command platform with automated incident escalation, a React CloudOps dashboard, PDF post-mortem reporting, container security hardening, and an automated DevSecOps CI/CD pipeline.
+The application server hosts containerized services using rootless Podman, while a separate database server hosts PostgreSQL.
 
-### System Architecture
+<div align="center">
+
+![IncidentCommand Architecture](docs/ICArc.png)
+
+*IncidentCommand System Architecture*
+
+</div>
+
+### Technology Stack
 
 | Component | Technology | Purpose |
 |---|---|---|
-| Incident API | Node.js / Express | Incident management and escalation |
-| Runbook Service | Python / FastAPI | Runbook operations and PDF reporting |
-| CloudOps Dashboard | React / Nginx | Incident monitoring and reporting |
-| Database | PostgreSQL 18 | Persistent incident data |
-| Containers | Rootless Podman | Application deployment |
-| CI/CD | GitHub Actions | Automated build and security checks |
+| Frontend | React / Nginx | War Room user interface |
+| Backend | Node.js / Express | Incident management and application logic |
+| Runbook Service | Python / FastAPI | Incident response procedures |
+| Reporting | Python / ReportLab | Post-mortem PDF generation |
+| Database | PostgreSQL 18 | Persistent application data |
+| Authorization | OPA / Rego | Role-based policy enforcement |
+| Infrastructure | RHEL / Podman | Containerized application environments |
+| CI/CD | GitHub Actions | Automated builds and security validation |
 
-### Deployment Environment
+### Infrastructure
 
-| Service | VM Port | Status |
+| Virtual Machine | Hostname | Purpose |
 |---|---|---|
-| Incident API | 3100 | Verified HTTP 200 |
-| Runbook Service | 5100 | Running |
-| CloudOps Dashboard | 8082 | Verified HTTP 200 |
-| PostgreSQL SSH tunnel | 15432 | Previously verified |
+| VM-1 | caps-django-dev-app-02 | Application services and containers |
+| VM-2 | caps-postgres-dev-db-01 | PostgreSQL database |
 
-Application services run on caps-django-dev-app-02.
-PostgreSQL runs on caps-postgres-dev-db-01.
+The active university deployment uses rootless Podman. The Kubernetes configuration in `infra/pod.yaml` serves as a reference architecture and has not been validated for Kubernetes deployment.
 
-### Sprint 3 Features
+---
 
-#### Automated Incident Escalation
+## Application Functionality
 
-The Incident API monitors incidents approximately every 15 seconds and records escalations using these thresholds:
+### Automated Incident Escalation
+
+Introduced during Sprint 3, the escalation service monitors incidents approximately every 15 seconds and records escalations based on priority.
 
 | Priority | Escalation Threshold |
 |---|---|
@@ -220,74 +107,108 @@ The Incident API monitors incidents approximately every 15 seconds and records e
 
 The escalation process uses an atomic database update to prevent duplicate escalation records.
 
-External notification delivery is not currently configured.
+External notification delivery is not currently configured. Active runtime timer configuration has not been independently verified.
 
-Implementation: backend/src/escalation.js
+Implementation: `backend/src/escalation.js`
 
-#### CloudOps Dashboard
+### War Room Dashboard
 
 The React dashboard provides:
 
-- Incident listing and priority filtering
-- P0 critical incident monitoring
-- Escalation countdown and status
-- Automatic refresh every 15 seconds
-- PDF post-mortem download
+- Incident listing and priority filtering.
+- Critical incident monitoring.
+- Escalation countdown and status.
+- Automatic refresh functionality.
+- Responder coordination.
+- PDF post-mortem downloads.
 
-Implementation: frontend/src/App.tsx
+### Post-Mortem Reporting
 
-#### PDF Post-Mortem Reports
+The Python reporting service generates structured incident post-mortem PDF reports using ReportLab.
 
-The Runbook service generates incident post-mortem PDF reports using ReportLab.
+API endpoint:
 
-Endpoint:
-
+```http
 GET /runbooks/incident/{incident_id}/postmortem
+```
 
-Implementation:
+Original Sprint 3 implementation:
 
-- services/runbook/app/postmortem.py
-- services/runbook/app/main.py
+- `services/runbook/app/postmortem.py`
+- `services/runbook/app/main.py`
 
-### Container Security
+---
 
-Sprint 3 implements:
+## DevSecOps Pipeline
 
-- Rootless Podman containers
-- Non-root application users
-- Restricted privilege escalation
-- Dropped Linux capabilities
-- Loopback-only application access
-- Digest-pinned base images
-- Alpine Linux security package updates
+Security is integrated throughout the development lifecycle using GitHub Actions.
 
-### DevSecOps CI/CD Pipeline
+The pipeline automates code validation, container builds, vulnerability scanning, infrastructure validation, and authorization policy testing.
 
-Workflow: .github/workflows/pipeline.yml
+Blocking security gates prevent pipeline progression when configured security thresholds or policy requirements are violated.
+
+### Pipeline Stages
 
 | Stage | Tools | Purpose |
 |---|---|---|
-| Lint | ESLint | Code quality |
-| SAST | Semgrep, Bandit | Static security analysis |
+| Lint | ESLint | Code quality validation |
+| SAST | Semgrep, Bandit | Static application security analysis |
 | Build | Node.js, Podman | Application and container builds |
-| Scan | Trivy, Grype | Container vulnerability scanning |
-| Policy | Checkov | Infrastructure security checks |
-| Deploy | Placeholder | Future deployment automation |
+| Container Scan | Trivy, Grype | Container vulnerability detection |
+| Infrastructure Policy | Checkov | Infrastructure security validation |
+| Authorization Policy | OPA / Rego | Authorization policy testing |
+| Deployment | Placeholder | Future deployment automation |
 
-GitHub Actions validation checks passed.
+Snyk and OWASP Dependency-Check were introduced during development for software composition analysis (SCA). Updated SCA verification remains part of final security validation.
 
-Security scanning currently operates in report-only mode, so passing checks do not guarantee zero vulnerabilities.
+**Workflow:** [pipeline.yml](.github/workflows/pipeline.yml)
 
-### Security Vulnerability Remediation
+### Security Controls
 
-Initial scans identified Critical zlib vulnerabilities and High krb5-libs vulnerabilities.
+- Rootless Podman containerization.
+- Non-root container execution.
+- Restricted privilege escalation.
+- Dropped Linux capabilities.
+- Loopback-only application access.
+- Container base images pinned by digest.
+- Automated vulnerability scanning.
+- Blocking security gates.
+- Dependency updates and vulnerability remediation.
+- Removal of unnecessary runtime components.
+- Role-based access control.
+- HMAC-SHA256 webhook signature verification.
+- Runtime secrets management.
+- Application audit logging.
+
+---
+
+## Role-Based Access Control
+
+IncidentCommand uses Open Policy Agent (OPA) and Rego to enforce authorization policies based on assigned application roles.
+
+| Role | Authorized Responsibilities |
+|---|---|
+| Super Admin | Manage application users, roles, and administrative functions. |
+| Incident Commander | Declare incidents at all priorities, assign personnel, and close or reopen incidents. |
+| Responder | Declare lower-priority incidents, update incident status, and complete runbook steps. |
+| Observer | View authorized incident information without modifying incident records. |
+
+Authorization follows a default-deny approach, allowing operations only when explicitly permitted by policy.
+
+---
+
+## Security Assessment
+
+### Sprint 3 — Vulnerability Remediation
+
+Initial container scans identified Critical zlib vulnerabilities and High krb5-libs vulnerabilities.
 
 | Package | Previous Version | Updated Version |
 |---|---|---|
 | zlib | 1.3.2-r1 | 1.4-r0 |
 | krb5-libs | 1.22.2-r1 | 1.22.3-r0 |
 
-Updated images were built with the sprint3-secure tag and rescanned on November 13, 2026.
+Updated images were built with the `sprint3-secure` tag and rescanned on November 13, 2026.
 
 | Image | Trivy HIGH/CRITICAL | Grype Fixable Findings |
 |---|---|---|
@@ -297,56 +218,209 @@ Updated images were built with the sprint3-secure tag and rescanned on November 
 
 The previously identified Critical zlib and High krb5-libs vulnerabilities were absent from the updated reports.
 
-Remaining findings include the API qs dependency and Python/pip dependencies.
+Remaining findings included the API qs dependency and Python/pip dependencies.
 
-The remediated images have not yet replaced the running Sprint 3 containers.
+At the time of Sprint 3 validation, security scanning operated in report-only mode, and the remediated images had not yet replaced the running containers.
 
-### Verification Commands
+### Sprint 4 — Security Gate Validation
 
-Check running containers:
+Sprint 4 introduced blocking security gates and expanded authorization policy enforcement.
 
-    podman ps
+The reported December 4, 2026 security assessment produced the following results:
 
-Verify Incident API:
+| Security Tool | Result |
+|---|---|
+| Semgrep | Zero reported findings |
+| Bandit | Zero reported findings |
+| Trivy | Zero HIGH or CRITICAL findings |
+| Grype | Zero HIGH or CRITICAL findings |
+| Checkov | Passed |
+| OPA | Passed |
 
-    curl -i http://127.0.0.1:3100/incidents
+**Blocking findings: 0 across the reported Sprint 4 checks.**
 
-Verify Runbook service:
+Grype identified 40 remaining lower-severity package-level findings, none of which exceeded the established blocking threshold.
 
-    curl -i http://127.0.0.1:5100/
+Throughout development, vulnerabilities were addressed through dependency updates, container hardening, and the removal of unnecessary runtime components.
 
-Verify CloudOps dashboard:
+Final Sprint 5 security scan results and updated SCA verification are not documented here.
 
-    curl -I http://127.0.0.1:8082/
+For additional details, see the [Security Scan Report](docs/SecurityReport.md).
 
-The /runbooks endpoint accepts POST requests. GET returns HTTP 405 by design.
+[View GitHub Actions](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions)
 
-### Known Limitations
+---
 
-- Outstanding dependency vulnerabilities require further review.
-- External escalation notifications are not implemented.
-- Production deployment is not automated.
-- PDF endpoint authentication and authorization require review before public exposure.
-- Remediated images require functional verification before deployment.
+## Deployment Verification
 
-### Sprint 3 Completion Summary
+### Sprint 5 — Live Deployment
 
-Sprint 3 delivered automated incident escalation, a React CloudOps dashboard, PDF post-mortem generation, container security improvements, and automated DevSecOps validation.
+Smoke tests were performed on VM-1 on December 8, 2026.
 
-
-## Sprint 5 Live Deployment Verification
-
-Smoke tests performed on VM-1 on December 8, 2026.
-
-| Service | Port | Result |
+| Service | Port | Verification |
 |---|---|---|
 | React Frontend | 8080 | HTTP 200 OK |
 | Node.js API | 3000 | HTTP 200 OK |
-| Incident API | 3000 | HTTP 401 - Authentication enforced |
-| Nginx API Proxy | 8080 | HTTP 401 - Authentication enforced |
+| Incident API | 3000 | HTTP 401 — Authentication enforced |
+| Nginx API Proxy | 8080 | HTTP 401 — Authentication enforced |
 | Python Reporting | 5200 | HTTPS 200 OK |
 | OPA | 8181 | HTTP 200 OK |
 
 All tested service endpoints responded as expected.
-Authenticated functionality, running container status,
-and the latest deployed build were not independently verified.
+
+Authenticated functionality, running container status, and the latest deployed build were not independently verified.
+
+### Accessing the Application
+
+From an authorized local workstation, establish an SSH tunnel to the application VM:
+
+```bash
+ssh -L 8080:127.0.0.1:8080 <username>@caps-django-dev-app-02.oit.umn.edu
+```
+
+Keep the SSH session open and navigate to:
+
+```text
+http://localhost:8080
+```
+
+These access instructions are based on the reported Sprint 5 frontend port.
+
+### Service Verification
+
+Check running containers:
+
+```bash
+podman ps
+```
+
+Verify the frontend:
+
+```bash
+curl -I http://127.0.0.1:8080/
+```
+
+Verify the Incident API:
+
+```bash
+curl -i http://127.0.0.1:3000/incidents
+```
+
+An HTTP 401 response is expected when authentication credentials are not provided.
+
+Verify OPA:
+
+```bash
+curl -i http://127.0.0.1:8181/health
+```
+
+### Historical Sprint 3 Deployment
+
+The following ports were used during Sprint 3 and are retained for historical reference.
+
+| Service | Port | Historical Status |
+|---|---|---|
+| Incident API | 3100 | HTTP 200 verified |
+| Runbook Service | 5100 | Running |
+| CloudOps Dashboard | 8082 | HTTP 200 verified |
+| PostgreSQL SSH Tunnel | 15432 | Previously verified |
+
+Use the Sprint 5 deployment table for the latest reported service ports.
+
+---
+
+## Development History
+
+IncidentCommand was developed incrementally across six sprints, with each sprint introducing additional functionality and security controls.
+
+| Sprint | Focus | Key Deliverables |
+|---|---|---|
+| 0 | Infrastructure | RHEL virtual machines, Podman, repository setup, CI/CD foundation |
+| 1 | Core Backend | Incident API, PostgreSQL schema, secure webhooks, SAST |
+| 2 | Application Integration | React War Room, Python runbook service, dependency scanning |
+| 3 | Container Security | Escalation timers, post-mortem reports, container hardening |
+| 4 | Policy-as-Code | RBAC, OPA, Checkov, blocking security gates |
+| 5 | Final Validation | Security report, architecture documentation, threat model, deployment verification, demonstration |
+
+---
+
+## Repository Structure
+
+```text
+4121-DevOpsTEAM/
+├── .github/
+│   └── workflows/       # CI/CD pipeline
+├── backend/             # Node.js / Express API
+├── frontend/            # React War Room UI
+├── services/            # Python application services
+├── infra/
+│   ├── migrations/      # Database migrations
+│   ├── checkov/         # Infrastructure security policies
+│   ├── pod.yaml         # Kubernetes reference architecture
+│   └── schema.sql       # PostgreSQL database schema
+├── policy/              # OPA / Rego authorization policies
+├── docs/
+│   ├── Diagram.png
+│   ├── IC.png
+│   ├── ICArc.png        # System architecture diagram
+│   └── SecurityReport.md
+└── README.md
+```
+
+---
+
+## Known Limitations
+
+- External escalation notifications are not implemented.
+- Remaining lower-severity vulnerabilities require continued review.
+- Production deployment is not automated.
+- Kubernetes deployment remains a reference configuration.
+- Full authenticated application testing and deployed image verification remain necessary.
+- Public exposure requires additional security validation.
+
+---
+
+## Project Documentation
+
+| Resource | Description |
+|---|---|
+| [System Architecture](docs/ICArc.png) | Application and infrastructure architecture |
+| [Security Scan Report](docs/SecurityReport.md) | Security findings and remediation history |
+| [Infrastructure Configuration](infra/pod.yaml) | Kubernetes reference architecture |
+| [Database Schema](infra/schema.sql) | PostgreSQL database structure |
+| [Authorization Policies](policy/) | OPA / Rego authorization policies |
+| [CI/CD Pipeline](.github/workflows/pipeline.yml) | Automated build and security validation |
+
+### Project Resources
+
+- [Jira Project Board](https://inet4121-spring-2026.atlassian.net/jira/software/projects/INET/boards/34/backlog)
+- [Team Charter](https://docs.google.com/document/d/1sV1QwH8ecxSYxVmtXZKglf6mhgYD3GBoIoWfkIKETIA/edit?tab=t.0)
+- [GitHub Actions](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions)
+- [Sprint 4 Final Branch](https://github.com/LincolnKoskela/4121-DevOpsTEAM/tree/faiso-sprint4-final)
+
+---
+
+## Project Team
+
+**DevOps Team 4121**
+
+| Name | GitHub |
+|---|---|---|
+| Lincoln Koskela | [LincolnKoskela](https://github.com/LincolnKoskela) |
+| Faiso Hussein | [faisoabdirisak](https://github.com/faisoabdirisak) |
+| Fenky Wah | [fenkur](https://github.com/fenkur) |
+| Kirubail Yenew | [KirubailSchool](https://github.com/KirubailSchool) |
+| Vang Thao | [vangthao-1102](https://github.com/vangthao-1102) |
+
+---
+
+<div align="center">
+
+**IncidentCommand**
+
+University of Minnesota  
+INET 4121 — Advanced DevSecOps | Fall 2026
+
+*Building security into every stage of development.*
+
+</div>
