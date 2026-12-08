@@ -8,6 +8,7 @@
 **INET 4121 — DevOps II: Advanced DevSecOps**  
 University of Minnesota–Twin Cites | Fall 2026
 
+![Version](https://img.shields.io/badge/Version-1.0.0-blue)
 [![Pipeline](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml)
 
 ![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react)
@@ -411,6 +412,20 @@ IncidentCommand was developed incrementally across six sprints, with each sprint
 | Fenky Wah | [fenkur](https://github.com/fenkur) |
 | Kirubail Yenew | [KirubailSchool](https://github.com/KirubailSchool) |
 | Vang Thao | [vangthao-1102](https://github.com/vangthao-1102) |
+
+
+## Future Enhancements
+
+Future development of IncidentCommand could include:
+
+- Real-time notifications for incidents and escalations.
+- Improved dashboard design and user experience.
+- Expanded incident reporting and analytics.
+- Integration with external security monitoring tools.
+- Additional automation and security improvements.
+
+Our goal is to continue improving the platform's functionality, reliability, and ease of use.
+
 
 ---
 
