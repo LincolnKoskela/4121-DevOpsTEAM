@@ -1,3 +1,7 @@
+[![Sprint 5 Portfolio](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml/badge.svg?branch=faiso-sprint5-portfolio)](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml?query=branch%3Afaiso-sprint5-portfolio)
+
+[![Main Pipeline](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/LincolnKoskela/4121-DevOpsTEAM/actions/workflows/pipeline.yml?query=branch%3Amain)
+
 # IncidentCommand
 
 **INET 4121 – DevOps II: Advanced DevSecOps**  
